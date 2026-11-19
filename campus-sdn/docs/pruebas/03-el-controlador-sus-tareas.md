@@ -60,7 +60,7 @@ curl -s -u karaf:karaf \
 # los enlaces INDIRECT pesan 32767 en este slice.
 ```
 
-Ojo con la lectura: `/paths` responde sobre el **grafo descubierto** (los diez enlaces, incluidos los redundantes). En el piloto el tráfico real no sigue esos caminos: la VLAN 10 recorre el árbol del agente `campus-sdn-tree` (SW3–SW2–SW1–SW4–SW5–SW6 hacia h3; [runbook 05](../runbooks/05-redundancia-del-plano-de-datos.md)). El grafo completo —y estos caminos— gobierna el plano cuando el controlador instale las entradas de camino (prioridad 20).
+Ojo con la lectura: `/paths` responde sobre el **grafo descubierto** (los diez enlaces, incluidos los redundantes). En el piloto el tráfico real no sigue esos caminos: la VLAN 10 recorre el árbol del agente `campus-sdn-tree` (SW3–SW2–SW1–SW4–SW5–SW6 hacia h3; [runbook 05](../runbooks/08-redundancia-del-plano-de-datos.md)). El grafo completo —y estos caminos— gobierna el plano cuando el controlador instale las entradas de camino (prioridad 20).
 
 Qué hace el diseño con ese camino (LLD 06_reglas §4): las entradas de **caminos** (prioridad 20) — una por destino en cada switch del camino, con grupos fast-failover si el switch los soporta — las instala el controlador y las recalcula cuando el grafo cambia (`PORT_STATUS`, caída de enlace). **En la prueba mínima no se instalan**: el reenvío usa la acción `NORMAL` (aprendizaje L2 dentro del switch), y las entradas 20 llegan con el despliegue completo. La jerarquía no cambia: política (1000/200/150–100) decide *si puede*, caminos (20) decide *por dónde sale*.
 

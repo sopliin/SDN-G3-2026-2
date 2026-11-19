@@ -6,7 +6,7 @@
 
 ---
 
-Los veinte criterios de evaluación de la entrega, cada uno con la orden que produce su evidencia y la salida esperada en el slice de catorce VMs. Todo se ejecuta desde la laptop contra el gateway `10.20.12.185`; los objetivos `make` se ejecutan en `campus-sdn/`. Las órdenes con `sudo` por SSH llevan `-t` para que sudo pueda pedir la clave, que no se documenta. Las cifras de referencia están en [`00-inventario-del-slice-actual.md`](00-inventario-del-slice-actual.md) y los procedimientos completos, en los runbooks [`01`](../runbooks/01-despliegue-del-slice.md), [`03`](../runbooks/03-verificacion-del-plano-de-control.md) y [`04`](../runbooks/04-perfil-base.md).
+Los veinte criterios de evaluación de la entrega, cada uno con la orden que produce su evidencia y la salida esperada en el slice de catorce VMs. El proceso completo —antes, durante y después de estos criterios— está en la [guía general de pruebas](07-guia-general-de-pruebas.md). Todo se ejecuta desde la laptop contra el gateway `10.20.12.185`; los objetivos `make` se ejecutan en `campus-sdn/`. Las órdenes con `sudo` por SSH llevan `-t` para que sudo pueda pedir la clave, que no se documenta. Las cifras de referencia están en [`00-inventario-del-slice-actual.md`](00-inventario-del-slice-actual.md) y los procedimientos completos, en los runbooks [`01`](../runbooks/01-despliegue-del-slice.md), [`03`](../runbooks/03-verificacion-del-plano-de-control.md) y [`04`](../runbooks/04-perfil-base.md).
 
 **Acceso.** srv1–srv3 por 5811–5813, sw1–sw6 por 5821–5826, h1–h4 por 5801–5804 y el gateway por 22; usuario `ubuntu`.
 
@@ -207,7 +207,7 @@ ssh -p 5811 ubuntu@10.20.12.185 \
 | python3 -c 'import json,sys; [print(a["name"], a["state"]) for a in json.load(sys.stdin)["applications"] if a["state"]=="ACTIVE"]'
 ```
 
-**Esperado:** `onos onosproject/onos:2.7.0` y `atomix` en cada servidor; los tres nodos del clúster en `ACTIVE`/`READY` (quórum 2/3); activas `drivers`, `openflow`, `hostprovider`, `lldpprovider` y `proxyarp` (además de `openflow-base` y `optical-model`); `fwd` no está activa.
+**Esperado:** `onos onosproject/onos:2.7.0` y `atomix` en cada servidor; **un nodo `ACTIVE` y dos `READY`** (quórum 2/3), con `lastUpdate` reciente; `/cluster/partitions` responde 200; activas `drivers`, `openflow`, `hostprovider`, `lldpprovider` y `proxyarp` (además de `openflow-base` y `optical-model`); `fwd` no está activa. **Estado 2026-11-19:** los tres están `READY` y el almacén Atomix falla; el criterio no se cumple hasta aplicar la auditoría [`06`](../06-auditoria-cluster-onos.md).
 
 ### 15. Conexión entre los switches y el controlador
 
@@ -294,3 +294,22 @@ ssh -t -p 5823 ubuntu@10.20.12.185 \
 - La ejecución completa: `ANSIBLE_BECOME_PASS=<clave> make verify` (digests de las imágenes, ping a los 14 hosts y salud de los servicios).
 - Guardar las salidas con `... | tee evidencias/<criterio>.txt` para adjuntarlas.
 - Documentos de referencia: [`00-inventario-del-slice-actual.md`](00-inventario-del-slice-actual.md) (recursos, interfaces, direccionamiento, topología), [`04-perfil-base.md`](../runbooks/04-perfil-base.md) (escalera y pruebas), [`03-verificacion-del-plano-de-control.md`](../runbooks/03-verificacion-del-plano-de-control.md) (clúster, switches, enlaces) y [`02-estado.md`](../02-estado.md) (avances con fecha).
+
+## 6. Anexo — Motor de reglas
+
+El motor se prueba con la suite local y con el procedimiento
+[`08-motor-de-reglas.md`](08-motor-de-reglas.md). Para la entrega, añadir
+a la evidencia:
+
+```bash
+cd campus-sdn && ./.venv/bin/pytest tests -q
+./.venv/bin/python tools/policyctl.py rules list --json
+./.venv/bin/python tools/policyctl.py directory show USR-0056
+./.venv/bin/python tools/policyctl.py rules preview regla.dsl
+./.venv/bin/python tools/policyctl.py decisions list --limit 20
+```
+
+**Esperado:** 419 passed, 1 skipped; `R-PC-SDN` en la lista; el snapshot de
+`USR-0056` con ciclo 8 y SDN; el preview con `USR-0056` en la muestra; la
+decisión de la regla y, tras una elevación aprobada, la concesión con TTL.
+La prueba de red del segmento restringido queda pendiente (§6.5 de la guía).

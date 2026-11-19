@@ -15,6 +15,16 @@ Cómo está montada la alta disponibilidad del piloto y cómo se comporta. Son d
 - `cluster.json` de ONOS: `node` (el nodo local, puerto 9876) y `storage` (atomix-1/2/3 en el 5679). El modo embebido (`storage: []`) **no forma clúster multi-nodo** — verificado en el código de ONOS 2.7 y en el slice (el Raft queda FOLLOWER sin líder porque los miembros no se descubren).
 - **Comportamiento:** Raft con quórum 2/3; la caída de un nodo conserva el clúster y la caída de dos lo deja sin quórum (riesgo declarado en el informe previo §3.4). Los seis switches apuntan a los tres controladores (`tcp:192.168.0.11–13:6653`) y el mastership lo negocia el clúster.
 
+**Estado 2026-11-19 — hallazgo.** El clúster está en **`READY/READY/READY`**:
+no hay un nodo `ACTIVE`; `/onos/v1/cluster/partitions` responde 500 con
+`SwimMembershipProtocol.getMember`; los logs muestran timeouts de Atomix
+desde 2026-11-18 13:29 y las vistas locales divergen (`sccs` 6/4,
+`hosts` 0, `flows` 80). La configuración de IDs/direcciones, la red de
+gestión, el NTP y el disco son correctos; la causa inmediata es la pérdida
+de líder/quórum del grupo Raft de Atomix. El diagnóstico completo, la
+recuperación y la prevención están en
+[`06-auditoria-cluster-onos.md`](06-auditoria-cluster-onos.md).
+
 ## 2. Plataforma: activo-activo con HAProxy/keepalived
 
 - Los módulos M1–M4 corren **duplicados en SRV-2 y SRV-3** ([`srv2-platform.yml`](../deploy/compose/srv2-platform.yml) y [`srv3-platform.yml`](../deploy/compose/srv3-platform.yml) incluyen los cuatro stacks).

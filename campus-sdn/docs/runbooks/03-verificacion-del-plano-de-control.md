@@ -24,7 +24,21 @@ cd campus-sdn && ANSIBLE_BECOME_PASS=<clave> make status
 ssh -p 5811 ubuntu@10.20.12.185 'curl -s -u karaf:karaf http://127.0.0.1:8181/onos/v1/cluster'
 ```
 
-**Esperado:** tres nodos — `srv1`, `srv2`, `srv3` en el puerto 9876 — con estados `ACTIVE`/`READY` (quórum 2/3). Sin quórum: revisar que `cluster.json` tenga `node` (el local) y `storage` (atomix-1/2/3 en el 5679) y que los tres Atomix estén vivos (sección 3).
+**Esperado:** tres nodos — `srv1`, `srv2`, `srv3` en el puerto 9876 — con **un `ACTIVE` y dos `READY`** (quórum 2/3), y `lastUpdate` reciente. Sin quórum: revisar que `cluster.json` tenga `node` (el local) y `storage` (atomix-1/2/3 en el 5679) y que los tres Atomix estén vivos (sección 3).
+
+**Si los tres están `READY`** (sin `ACTIVE`) o `/cluster/partitions` responde 500:
+
+```bash
+for p in 5811 5812 5813; do
+  ssh -p "$p" ubuntu@10.20.12.185     'curl -s -o /tmp/p -w "%{http_code} " -u karaf:karaf        http://127.0.0.1:8181/onos/v1/cluster/partitions; head -c 200 /tmp/p'
+done
+```
+
+Un 500 con `SwimMembershipProtocol.getMember` y timeouts de Atomix en
+`karaf.log` es el hallazgo del 2026-11-19: el almacén Raft perdió
+líder/quórum. No se sigue con el plano de datos hasta aplicar
+[`06-auditoria-cluster-onos.md`](../06-auditoria-cluster-onos.md) y
+recuperar un `ACTIVE`.
 
 **Aplicaciones activas** (el LLD exige descubrimiento y ARP, y prohíbe el reenvío reactivo):
 
@@ -58,7 +72,7 @@ ssh -t -p 5811 ubuntu@10.20.12.185 'sudo docker ps | grep atomix'     # y 5812, 
 ssh -t -p 5811 ubuntu@10.20.12.185 'sudo docker logs atomix 2>&1 | tail -5'
 ```
 
-**Esperado:** un contenedor `atomix` por servidor y, en los logs, `Transitioning to LEADER`/`FOLLOWER` de las particiones Raft (`system` y `raft`): los tres nodos negocian líderes entre sí. La caída de un Atomix deja el grupo con 2 de 3 y se reincorpora solo al volver.
+**Esperado:** un contenedor `atomix` por servidor y, en los logs, `Transitioning to LEADER`/`FOLLOWER` de las particiones Raft (`system` y `raft`): los tres nodos negocian líderes entre sí. La caída de un Atomix deja el grupo con 2 de 3 y se reincorpora solo al volver. Si los logs muestran `Failed to locate management group` o `getMember`, y el clúster lleva tiempo en `READY/READY/READY`, aplicar la auditoría [`06`](../06-auditoria-cluster-onos.md): el volumen `atomix_data` puede tener estado Raft obsoleto.
 
 ## 4. Los switches gobernados
 
@@ -68,7 +82,7 @@ En cada switch (puertos 5821–5826):
 ssh -t -p 5821 ubuntu@10.20.12.185 'sudo ovs-vsctl show'
 ```
 
-**Esperado:** el bridge `br0` con `fail_mode: secure`, los tres controladores (`tcp:192.168.0.11:6653`, `.12`, `.13`), los puertos de datos con trunks 10/20/30 —salvo los cinco enlaces redundantes, en `tag=99`/`trunks=99` (los mantiene el agente `campus-sdn-tree`; operación y prueba de failover en [`05-redundancia-del-plano-de-datos.md`](05-redundancia-del-plano-de-datos.md))— y `OpenFlow13`. En ONOS, los seis dispositivos `of:0000000000000001…0006` con `available: true`:
+**Esperado:** el bridge `br0` con `fail_mode: secure`, los tres controladores (`tcp:192.168.0.11:6653`, `.12`, `.13`), los puertos de datos con trunks 10/20/30 —salvo los cinco enlaces redundantes, en `tag=99`/`trunks=99` (los mantiene el agente `campus-sdn-tree`; operación y prueba de failover en [`08-redundancia-del-plano-de-datos.md`](08-redundancia-del-plano-de-datos.md))— y `OpenFlow13`. En ONOS, los seis dispositivos `of:0000000000000001…0006` con `available: true`:
 
 ```bash
 ssh -p 5811 ubuntu@10.20.12.185 'curl -s -u karaf:karaf http://127.0.0.1:8181/onos/v1/devices'

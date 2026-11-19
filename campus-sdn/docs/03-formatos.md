@@ -8,7 +8,7 @@
 
 ## 1. Propósito
 
-Explicar, para quien nunca los vio, los formatos que usa el repositorio: YAML, JSON, OpenAPI y Compose. Todos los ejemplos salen de nuestros propios archivos, no de manuales. No sustituye la lectura del código: da lo mínimo para que esa lectura sea posible. La estructura general está en [`mapa.md`](mapa.md).
+Explicar, para quien nunca los vio, los formatos que usa el repositorio: YAML, JSON, OpenAPI y Compose. Todos los ejemplos salen de nuestros propios archivos, no de manuales. No sustituye la lectura del código: da lo mínimo para que esa lectura sea posible. La estructura general está en [`01-mapa.md`](01-mapa.md).
 
 ## 2. Por qué dos formatos parecidos
 

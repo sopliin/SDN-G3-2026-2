@@ -6,7 +6,7 @@
 
 ---
 
-La ruta completa: lo desplegado, lo que falta y cómo se valida cada hito. El procedimiento paso a paso vive en el runbook [`01-despliegue-del-slice.md`](runbooks/01-despliegue-del-slice.md); este documento es el mapa de la secuencia, no repite los comandos.
+La ruta completa: lo desplegado, lo que falta y cómo se valida cada hito. El procedimiento paso a paso vive en el runbook [`01-despliegue-del-slice.md`](runbooks/01-despliegue-del-slice.md); la guía que ordena todas las pruebas está en [`pruebas/07-guia-general-de-pruebas.md`](pruebas/07-guia-general-de-pruebas.md); este documento es el mapa de la secuencia, no repite los comandos.
 
 ## 1. Lo desplegado (2026-11-13)
 
@@ -19,7 +19,7 @@ La ruta completa: lo desplegado, lo que falta y cómo se valida cada hito. El pr
 | Imágenes | 12 en el lock (8 del diseño + redis, haproxy, keepalived, atomix), bundles completos |
 | Servicios propios | 11 imágenes construidas y cargadas en srv1–srv3 según `own_services` |
 | Plataforma | IdP, bus, espejo y Redis en SRV-1; M1–M4 + HAProxy/keepalived en SRV-2/3; FreeRADIUS sano con el secreto del `.env` |
-| Clúster ONOS | Storage Atomix 3.1.9 ×3 + ONOS 2.7.0 con quórum (`/onos/v1/cluster`: 2 ACTIVE + 1 READY) |
+| Clúster ONOS | Storage Atomix 3.1.9 ×3 + ONOS 2.7.0; formado el 2026-11-13. **Estado 2026-11-19: `READY/READY/READY`**, sin líder; auditoría y recuperación en [`06-auditoria-cluster-onos.md`](06-auditoria-cluster-onos.md) |
 | Switches al controlador | `make status` en verde: ONOS ve los 6 dispositivos; 21 servicios propios en verde (1+10+10) |
 | Red de datos | Cableada y con portadora en los catorce equipos; netplan por el rol `dataplane`; ONOS descubre los 10 enlaces físicos y ubica los ocho equipos finales ([inventario](pruebas/00-inventario-del-slice-actual.md) §6) |
 
@@ -32,6 +32,7 @@ La ruta completa: lo desplegado, lo que falta y cómo se valida cada hito. El pr
 | Contraseñas de ONOS: se dejan `karaf`/`karaf` para el piloto (decisión 2026-11-13) | — | — |
 | Etapa 2 de alta disponibilidad (réplicas de PostgreSQL, Redis Sentinel, RabbitMQ quórum, IdP activo) | Se despliega y mide en la campaña | [`04-alta-disponibilidad.md`](04-alta-disponibilidad.md) §4 |
 | Re-sonda de capacidades OVS | Hecha el 2026-11-13 en los seis: meters/groups/espejo/colas/trunk sí; cookie_timeout, sFlow y NetFlow no | `implementation/inventario/new/sw*-probe.txt` |
+| Recuperación del clúster ONOS | Los tres nodos están `READY` y el almacén Atomix falla; el plano de datos no debe darse por sano hasta recuperar un `ACTIVE` | [`06-auditoria-cluster-onos.md`](06-auditoria-cluster-onos.md), [`runbooks/03`](runbooks/03-verificacion-del-plano-de-control.md) |
 | Perfil BASE y R1 en banda | La red de datos ya está arriba; falta instalar el esqueleto y ejecutar los procedimientos | [`runbooks/04`](runbooks/04-perfil-base.md), [`runbooks/05`](runbooks/05-r1-control-de-acceso.md) |
 | Campañas R1/R2/R4 en el slice nuevo | Los guiones todavía asumen el corte nativo anterior | [`../bench/`](../bench/) |
 

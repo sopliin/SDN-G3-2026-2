@@ -3,6 +3,7 @@
 **Servicio:** Políticas (`policies`, puerto 8006)
 **Base:** `bd_politicas` en SRV-2, réplica en SRV-3
 **Clientes:** consola (8008), portal (8080), IAM (8001), CLI `policyctl`
+**Guía de pruebas:** [`../pruebas/07-guia-general-de-pruebas.md`](../pruebas/07-guia-general-de-pruebas.md)
 
 ---
 

@@ -3,6 +3,7 @@
 **Proyecto:** Solución de seguridad para una red de campus académico
 **Fase:** Implementación — Pruebas sobre el slice del laboratorio
 **Estado:** Vivo — se actualiza cuando el slice cambia
+**Proceso completo de pruebas:** [`07-guia-general-de-pruebas.md`](07-guia-general-de-pruebas.md).
 
 ---
 
@@ -27,7 +28,7 @@ Las reglas DNAT viven en `iptables -t nat` del gateway (puerto 58XX → `192.168
 |---|---|---|
 | 10.20.12.0/24 | Red de la nube privada; `ens3` del gateway por DHCP | ✓ real |
 | 192.168.0.0/24 | Gestión OOB: `ens3` de las VMs y `ens4` del gateway | ✓ persistente: netplan estático en las catorce VMs (2026-11-13) |
-| 10.0.0.0/24 | Datos (plano SDN) | ✗ pendiente: las NIC de datos están abajo y sin dirección |
+| 10.0.0.0/24 | Datos (plano SDN) | ✓ real desde 2026-11-13: bond `ens4`/`ens5` en servidores, `ens4` en hosts y gateway, OVS en los seis switches |
 
 ## 3. Las VMs
 
@@ -52,7 +53,7 @@ Todas: Ubuntu 24.04 LTS (kernel 6.8.0-38), KVM, sin swap. La suma del slice es *
 
 ## 4. Plataforma
 
-Al cierre del 2026-11-13 el despliegue está completo (verificado en el slice): Open vSwitch 3.3.9 con `br0` (fail_mode secure, trunks 10/20/30, controladores `tcp:192.168.0.11–13:6653`) en sw1–sw6; Docker 29 en srv1–srv3 y h1; el clúster ONOS 2.7.0 formado en srv1–srv3 sobre el almacenamiento Atomix 3.1.9 (un contenedor por servidor, puerto 5679) con quórum y los seis switches conectados y disponibles; la plataforma desplegada por VM (SRV-1: IdP, bus, espejo y Redis; SRV-2/3: M1–M4 con HAProxy/keepalived) con `make status` en verde. El detalle del montaje de alta disponibilidad está en [`04-alta-disponibilidad.md`](../04-alta-disponibilidad.md) y la secuencia completa en [`05-secuencia-y-validacion.md`](../05-secuencia-y-validacion.md). Las sondas de capacidades (`--probe`: meters, groups, espejo, sFlow) se ejecutaron el 2026-11-13 y están en [`04_capacidades_del_switch.md`](../../../plan/implementation/04_capacidades_del_switch.md) §7. El plano de datos quedó descubierto el mismo día: ONOS ve los **10 enlaces físicos** entre los seis switches (20 dirigidos) y las ubicaciones de los equipos finales (§6).
+Al cierre del 2026-11-13 el despliegue está completo (verificado en el slice): Open vSwitch 3.3.9 con `br0` (fail_mode secure, trunks 10/20/30, controladores `tcp:192.168.0.11–13:6653`) en sw1–sw6; Docker 29 en srv1–srv3 y h1; el clúster ONOS 2.7.0 formado en srv1–srv3 sobre el almacenamiento Atomix 3.1.9 (un contenedor por servidor, puerto 5679) con quórum y los seis switches conectados y disponibles; **el 2026-11-19 el clúster está en `READY/READY/READY` y el almacén Atomix falla: el hallazgo y la recuperación están en [`06-auditoria-cluster-onos.md`](../06-auditoria-cluster-onos.md); los seis switches siguen conectados, pero la vista no es replicada**; la plataforma desplegada por VM (SRV-1: IdP, bus, espejo y Redis; SRV-2/3: M1–M4 con HAProxy/keepalived) con `make status` en verde. El detalle del montaje de alta disponibilidad está en [`04-alta-disponibilidad.md`](../04-alta-disponibilidad.md) y la secuencia completa en [`05-secuencia-y-validacion.md`](../05-secuencia-y-validacion.md). Las sondas de capacidades (`--probe`: meters, groups, espejo, sFlow) se ejecutaron el 2026-11-13 y están en [`04_capacidades_del_switch.md`](../../../plan/implementation/04_capacidades_del_switch.md) §7. El plano de datos quedó descubierto el mismo día: ONOS ve los **10 enlaces físicos** entre los seis switches (20 dirigidos) y las ubicaciones de los equipos finales (§6).
 
 ## 5. Hallazgos
 
@@ -66,7 +67,7 @@ Al cierre del 2026-11-13 el despliegue está completo (verificado en el slice): 
 
 Jerarquía 3×2: **SW1/SW4 núcleo, SW2/SW5 distribución, SW3/SW6 acceso**. ONOS descubrió por LLDP **20 enlaces dirigidos = 10 enlaces físicos** (2026-11-13): SW1↔SW4 doble (`ens7` y `ens8`), SW1↔SW2, SW1↔SW5, SW4↔SW2, SW4↔SW5, SW2↔SW3, SW2↔SW6, SW5↔SW3 y SW5↔SW6. Los servidores son dual-homed a SW1 (activo) y SW4 (respaldo); el gateway cuelga de SW1; h1/h2 de SW3 y h3/h4 de SW6.
 
-**El plano de datos usa un árbol, no el grafo completo (piloto).** La red de la nube filtra los BPDUs entre VMs, así que RSTP no converge; con el reenvío NORMAL del esqueleto, dos enlaces redundantes activos en la misma VLAN duplicarían cada trama y la inundarían en bucle (tormenta medida el 2026-11-13). El agente `campus-sdn-tree` (unidad systemd por switch, rol `switches`) calcula el árbol generador desde los enlaces de ONOS y mantiene los cinco enlaces redundantes (el segundo SW1↔SW4, SW1↔SW5, SW4↔SW2, SW2↔SW6 y SW5↔SW3) en la VLAN 99, por donde solo viajan las sondas de descubrimiento de ONOS: la VLAN 10 de datos recorre el árbol SW1–SW4, SW1–SW2, SW2–SW3, SW4–SW5, SW5–SW6. Al caer un enlace del árbol, el agente recalcula y devuelve a la VLAN 10 un enlace antes bloqueado (redundancia verificada el 2026-11-16: failover ≈1,4 s, sin bucles); el detalle está en [`runbooks/05`](../runbooks/05-redundancia-del-plano-de-datos.md). Los caminos calculados del controlador (entradas de prioridad 20) sustituirán a NORMAL en el plano de datos final.
+**El plano de datos usa un árbol, no el grafo completo (piloto).** La red de la nube filtra los BPDUs entre VMs, así que RSTP no converge; con el reenvío NORMAL del esqueleto, dos enlaces redundantes activos en la misma VLAN duplicarían cada trama y la inundarían en bucle (tormenta medida el 2026-11-13). El agente `campus-sdn-tree` (unidad systemd por switch, rol `switches`) calcula el árbol generador desde los enlaces de ONOS y mantiene los cinco enlaces redundantes (el segundo SW1↔SW4, SW1↔SW5, SW4↔SW2, SW2↔SW6 y SW5↔SW3) en la VLAN 99, por donde solo viajan las sondas de descubrimiento de ONOS: la VLAN 10 de datos recorre el árbol SW1–SW4, SW1–SW2, SW2–SW3, SW4–SW5, SW5–SW6. Al caer un enlace del árbol, el agente recalcula y devuelve a la VLAN 10 un enlace antes bloqueado (redundancia verificada el 2026-11-16: failover ≈1,4 s, sin bucles); el detalle está en [`runbooks/08`](../runbooks/08-redundancia-del-plano-de-datos.md). Los caminos calculados del controlador (entradas de prioridad 20) sustituirán a NORMAL en el plano de datos final.
 
 Ubicaciones aprendidas por ONOS (puerto OpenFlow; la interfaz del switch es `ens(n+3)`):
 

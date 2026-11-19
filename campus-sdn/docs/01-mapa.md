@@ -16,7 +16,7 @@ La solución tiene dos mitades que viven en dos lugares:
 
 | Mitad | Qué contiene | Dónde |
 |---|---|---|
-| **El corpus** | El diseño: arquitectura, decisiones, flujos y planes | [`../../docs/`](../../docs/), [`../../implementation/`](../../implementation/), [`../../flows/`](../../flows/) |
+| **El corpus** | El diseño: arquitectura, decisiones, flujos y planes | [`../../docs/`](../../docs/), [`../../plan/implementation/`](../../plan/implementation/), [`../../docs/flows/`](../../docs/flows/) |
 | **Este repositorio** | La construcción: contratos, política, automatización y pruebas | `campus-sdn/` |
 
 El corpus es el plano; este repositorio es la obra. Todo lo que aquí existe materializa una decisión del corpus: un esquema traduce un catálogo de eventos, un Compose traduce el mapa de servidores, un rol traduce un paso del plan. Por eso cada pieza de aquí se entiende preguntando «¿qué decisión del corpus ejecuta?», y por eso los documentos del corpus se enlazan desde las piezas que los implementan.
@@ -105,6 +105,7 @@ campus-sdn/
 │   ├── 03-formatos.md           # tutorial: leer YAML, JSON, OpenAPI y Compose
 │   ├── 04-alta-disponibilidad.md  # clúster ONOS/Atomix y activo-activo HAProxy/keepalived: cómo se comportan
 │   ├── 05-secuencia-y-validacion.md  # lo desplegado, lo pendiente y cómo se valida cada hito
+│   ├── 06-auditoria-cluster-onos.md  # hallazgo 2026-11-19: READY/READY/READY, causa y recuperación
 │   ├── adr/                     # decisiones de código; se llena al decidir
 │   ├── mediciones/              # cifras medidas: recursos, latencias, llenado (se llena al medir)
 │   │   └── 01-consumo-de-recursos.md       # CPU/RAM/disco por servicio, módulo, controlador y switch
@@ -114,12 +115,18 @@ campus-sdn/
 │   │   ├── 02-lista-de-verificacion.md        # los 37 permisos, qué se verificó y qué falta
 │   │   ├── 03-el-controlador-sus-tareas.md    # descubrimiento, topología, rutas y adaptividad de ONOS
 │   │   ├── 04-autenticacion-y-autorizacion.md # los tres reinos reales, TOTP en dos pasos, sesión y flujos
-│   │   └── 05-corte-nativo-y-r4.md            # corte nativo en el slice del grupo y campañas de medición
+│   │   ├── 05-corte-nativo-y-r4.md            # corte nativo del slice anterior (registro)
+│   │   ├── 06-validacion-de-la-entrega.md     # los 20 criterios de evaluación
+│   │   ├── 07-guia-general-de-pruebas.md      # proceso completo: local, slice, motor y evidencias
+│   │   └── 08-motor-de-reglas.md              # sync, DSL, reglas, elevaciones y decisiones
 │   └── runbooks/                # procedimientos operativos; se llenan al operar
 │       ├── 01-despliegue-del-slice.md            # el día-D, de las VMs entregadas al entorno verificado
 │       ├── 03-verificacion-del-plano-de-control.md  # clúster ONOS/Atomix, apps, switches y failover: verificable hoy
 │       ├── 04-perfil-base.md                     # el esqueleto BASE: lo permitido y denegado sin sesión (con la red de datos)
-│       └── 05-r1-control-de-acceso.md            # R1: tres reinos, sesión con alcance, elevación y matriz P03–P36
+│       ├── 05-r1-control-de-acceso.md            # R1: tres reinos, sesión con alcance, elevación y matriz P03–P36
+│       ├── 06-administracion-de-identidades.md   # operadores, puestos, IdP y consola
+│       ├── 07-motor-de-reglas.md                 # operación del motor y diagnóstico
+│       └── 08-redundancia-del-plano-de-datos.md  # árbol SDN y failover sin bucles
 │
 ├── policy/                      # la política de autorización: quién puede qué
 │   ├── permissions.yaml         # roles, perfiles, permisos, condiciones, asignaciones
@@ -174,8 +181,9 @@ Y una tabla de respuesta rápida para ubicarse sin leer todo:
 | Cómo llega todo esto a las 14 VMs del slice | [`deploy/`](../deploy/) |
 | Dónde vivirá el código de cada servicio | [`services/`](../services/) |
 | Cómo se demuestra que algo funciona | [`tests/`](../tests/) |
-| Cómo se prueba en el slice actual (inventario, perfil base, verificación) | [`docs/pruebas/`](pruebas/) |
+| Cómo se prueba en el slice actual, en orden y con evidencia | [`docs/pruebas/07-guia-general-de-pruebas.md`](pruebas/07-guia-general-de-pruebas.md) |
 | Cómo está montada la alta disponibilidad (ONOS/Atomix, HAProxy/keepalived) | [`docs/04-alta-disponibilidad.md`](04-alta-disponibilidad.md) |
+| Por qué el clúster ONOS está en READY/READY/READY y cómo recuperarlo | [`docs/06-auditoria-cluster-onos.md`](06-auditoria-cluster-onos.md) |
 | Qué está desplegado, qué falta y cómo se valida | [`docs/05-secuencia-y-validacion.md`](05-secuencia-y-validacion.md) |
 | Qué está hecho y qué falta | [`docs/02-estado.md`](02-estado.md) |
 
@@ -273,8 +281,9 @@ Y una tabla de respuesta rápida para ubicarse sin leer todo:
 
 | Carpeta | Pregunta que responde | Qué hay hoy |
 |---|---|---|
-| [contract/](../tests/contract/) | ¿Cada pieza cumple su promesa? | 49 pruebas: 16 eventos + envoltura + rechazos, política y su sincronía con el corpus, I3, y el constructor de eventos de `sdn_common` (RNF-12) |
-| [integration/](../tests/integration/) | ¿Las piezas funcionan juntas? | Pruebas de servicio del IAM y del Registry con TestClient (eventos capturados, credenciales jamás publicadas); contra LDAP/RADIUS reales llega con el slice |
+| [contract/](../tests/contract/) | ¿Cada pieza cumple su promesa? | 126 pruebas: eventos y envoltura, política y su sincronía, acciones, autorización, idioma, imágenes y perfiles |
+| [integration/](../tests/integration/) | ¿Las piezas funcionan juntas? | 232 pruebas: IAM, portal, consola, políticas, directorio, reglas, elevaciones, entitlements, CLI, adaptador, detección, incidentes, monitor, registry, auditoría y árbol SDN |
+| [unit/](../tests/unit/) | ¿Las funciones y el motor cumplen su contrato? | 61 pruebas + 1 skip: almacén/migraciones, DSL, evaluador y motor |
 | [e2e/](../tests/e2e/) | ¿El sistema cumple su propósito? | (pendiente) el flujo completo de un incidente en el slice |
 
 **Por qué existe:** porque las campañas de la etapa 3 (R4, permisos, resiliencia) necesitan evidencia reproducible, no demostraciones manuales.
@@ -288,10 +297,11 @@ Y una tabla de respuesta rápida para ubicarse sin leer todo:
 | [03-formatos.md](03-formatos.md) | Tutorial de YAML, JSON, OpenAPI y Compose para quien nunca los vio |
 | [04-alta-disponibilidad.md](04-alta-disponibilidad.md) | Cómo está montada y se comporta la alta disponibilidad: clúster ONOS sobre Atomix y activo-activo HAProxy/keepalived con la VIP 10.0.0.10; declara la etapa 2 (datos replicados) sin desplegar |
 | [05-secuencia-y-validacion.md](05-secuencia-y-validacion.md) | La ruta completa: lo desplegado, lo pendiente (red de datos, `ens6`, etapa 2) y el criterio de validación de cada hito |
+| [06-auditoria-cluster-onos.md](06-auditoria-cluster-onos.md) | Evidencia, causa inmediata y recuperación del clúster ONOS en READY/READY/READY (2026-11-19) |
 | [adr/](adr/) | Decisiones de código que no se deducen del código (se llenan al decidir) |
 | [runbooks/](runbooks/) | Procedimientos operativos paso a paso: [01-despliegue-del-slice.md](runbooks/01-despliegue-del-slice.md) — el día-D; [03-verificacion-del-plano-de-control.md](runbooks/03-verificacion-del-plano-de-control.md) — controlador y switches; [04-perfil-base.md](runbooks/04-perfil-base.md) — esqueleto BASE; [05-r1-control-de-acceso.md](runbooks/05-r1-control-de-acceso.md) — R1 y la matriz de permisos (el 02 es el registro del slice anterior) |
 
-El corpus de arquitectura **no** está aquí: vive en [`../../docs/fases/`](../../docs/fases/) y se enlaza, no se copia. Los nombres de estos archivos sí están en español y numerados por orden de lectura — es la excepción deliberada a la regla de idioma, documentada en [`../CLAUDE.md`](../CLAUDE.md).
+El corpus de arquitectura **no** está aquí: vive en [`../../docs/phases/`](../../docs/phases/) y se enlaza, no se copia. Los nombres de estos archivos sí están en español y numerados por orden de lectura — es la excepción deliberada a la regla de idioma, documentada en [`../CLAUDE.md`](../CLAUDE.md).
 
 ## 6. Los hilos: cómo se conecta todo
 
@@ -382,7 +392,7 @@ Las reglas completas están en [`../CLAUDE.md`](../CLAUDE.md); aquí el resumen:
 - **Idioma:** carpetas, archivos e identificadores de código en inglés; documentación, comentarios y mensajes en español; `docs/` en español y numerado.
 - **Toda tarea se ejecuta por `make`**; no hay pasos manuales fuera del Makefile y de Ansible.
 - **Nada secreto en el repositorio:** `.env`, `slice.yml` y el vault están ignorados por git.
-- **`policy/permissions.yaml` es la copia operativa**, con valores en inglés; su gemelo histórico vive en [`implementation/policy/`](../../implementation/policy/) y la correspondencia de valores está en [`policy/README.md`](../policy/README.md). Se cambian juntos y versionados.
+- **`policy/permissions.yaml` es la copia operativa**, con valores en inglés; su gemelo histórico vive en [`plan/implementation/policy/`](../../plan/implementation/policy/) y la correspondencia de valores está en [`policy/README.md`](../policy/README.md). Se cambian juntos y versionados.
 - **Un asunto por archivo:** cada esquema, cada Compose y cada documento tiene un solo tema.
 
 ## 8. Trazabilidad
@@ -393,4 +403,4 @@ Las reglas completas están en [`../CLAUDE.md`](../CLAUDE.md); aquí el resumen:
 | [`../CLAUDE.md`](../CLAUDE.md) | Reglas de implementación y documentación |
 | [`02-estado.md`](02-estado.md) | Qué está avanzado y qué pendiente, con fechas |
 | [`03-formatos.md`](03-formatos.md) | Cómo leer YAML, JSON, OpenAPI y Compose |
-| [`../../implementation/09_plan_de_construccion.md`](../../implementation/09_plan_de_construccion.md) | El plan que ordena la construcción de todo lo anterior |
+| [`../../plan/implementation/09_plan_de_construccion.md`](../../plan/implementation/09_plan_de_construccion.md) | El plan que ordena la construcción de todo lo anterior |

@@ -5,6 +5,8 @@
 **Suite:** `cd campus-sdn && ./.venv/bin/pytest tests -q`
 **Resultado:** **419 passed, 1 skipped** (la prueba real de PostgreSQL se
 salta en el venv sin `psycopg`; se ejecuta en el despliegue).
+**Proceso completo:** [guía general de pruebas](07-guia-general-de-pruebas.md).
+**Operación:** [runbook 07](../runbooks/07-motor-de-reglas.md).
 
 ---
 
@@ -51,16 +53,61 @@ La prueba real de PostgreSQL se ejecuta en el despliegue con
 
 ## 3. Prueba de extremo a extremo en el slice
 
-Pendiente de la campaña de operación:
+### 3.1 Antes de empezar
 
-1. `GET http://10.0.0.10:8006/health` → 200.
-2. `policyctl directory show USR-0056` → ciclo 8, SDN, PC1/V.
-3. `policyctl rules preview` de la regla demo → muestra USR-0056.
-4. Portal: solicitud P28; consola: aprobación P29; `policy_decisions`
-   registra la concesión y la regla 200 aparece en el switch.
-5. Logout/revocación: la orden se retira; la decisión siguiente deniega.
-6. `pytest tests/unit/test_policy_store.py` con PostgreSQL real (sin
-   skip) y migraciones aplicadas.
+- Código desplegado en SRV-2/3 (`make build` + `make deploy TAGS=identity,platform`).
+- Migraciones `001`–`003` aplicadas por Policies al arrancar; la base es
+  `bd_politicas` de SRV-2.
+- `POLICY_SERVICE_TOKEN` configurado en IAM y Policies;
+  `POLICY_SYNC_TOKEN` para el webhook/CLI.
+- Sesión de Admin/SA (login de operación en PC3 con TOTP) para las rutas
+  P04/P17/P29.
+- Las identidades del read model (`USR-0056`, `USR-0300`, …) no están en
+  el OpenLDAP: crearlas con `make ldap-user` antes del login real:
+
+```bash
+ANSIBLE_BECOME_PASS='<clave>' make ldap-user \
+  LDAP_USER=USR-0056 LDAP_PASS='<clave-de-prueba>' LDAP_NAME='Estudiante Telecom'
+ANSIBLE_BECOME_PASS='<clave>' make ldap-user \
+  LDAP_USER=USR-0300 LDAP_PASS='<clave-de-prueba>' LDAP_NAME='Estudiante sin SDN'
+```
+
+### 3.2 Secuencia
+
+1. **Salud del servicio:** `curl -s http://10.0.0.12:8006/health` y
+   `http://10.0.0.13:8006/health` → 200. El 8006 no está detrás de la VIP;
+   se usa la IP de datos de cada servidor.
+2. **Directorio:** `policyctl directory show USR-0056` → `cycle=8`,
+   `courses=[SDN]`, dispositivo PC1 en V/3.
+3. **Preview:** `policyctl rules preview regla.dsl` → `USR-0056` en la
+   muestra y `total>=1`; si `high_impact`, revisar antes de crear.
+4. **Regla:** `policyctl rules list` muestra `R-PC-SDN`; una regla nueva
+   se crea con `policyctl rules create regla.dsl --yes` y queda versión 1
+   en `policy_rule_versions`.
+5. **Sesión académica:** login en el portal de PC1 con `USR-0056`; la
+   sesión aplica ACADEMIC y el dispositivo se resuelve por la red.
+6. **Elevación:** `POST /elevation` con `lab-projects`, TTL 86400 y motivo;
+   la solicitud queda `requested`. No concede nada.
+7. **Aprobación:** Admin/SA en la consola o
+   `policyctl elevations approve E-... --ttl-s 86400 --reason '...'`;
+   C4 impide aprobar la propia solicitud. Se crea `dir_resource_grants`,
+   `policy_elevations.order_cookies` y la orden I2.
+8. **Traza:** `policyctl decisions list --limit 20` o la consola muestran
+   la decisión `permit` con la regla/concesión y la prioridad; la
+   concesión aparece con `approved_by` y TTL.
+9. **Cierre:** logout o revocación; la decisión siguiente debe denegar y
+   la orden se retira. La prueba real de PostgreSQL se ejecuta con
+   `psycopg[binary]` y `PGHOST` (sin skip).
+
+### 3.3 Límite del segmento restringido
+
+El recurso demo usa `192.168.0.12/32` (gestión) como CIDR de laboratorio.
+El PC académico alcanza esa IP por su `ens3` de gestión, **fuera** del
+plano de datos; por eso la prueba E2E valida la decisión, la concesión y
+la orden I2, pero no demuestra el acceso real a un segmento restringido.
+Para la prueba de red hace falta un segmento/VLAN restringido en
+`10.0.0.0/24` excluido del perfil ACADÉMICO y una regla 200 en el switch;
+queda pendiente de la campaña.
 
 ## 4. Interpretación
 
