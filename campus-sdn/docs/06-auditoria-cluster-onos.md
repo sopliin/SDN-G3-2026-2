@@ -254,14 +254,14 @@ done
 for p in 5811 5812 5813; do
   ssh -t -p "$p" ubuntu@10.20.12.185 \
     'cd /opt/campus-sdn/deploy/compose && sudo docker compose -p campus-sdn \
-     -f srv1-platform.yml up -d atomix'   # srv2/srv3: srv2-platform.yml / srv3-platform.yml
+     -f atomix.yml up -d'
 done
 
-# 5. Arrancar ONOS
+# 5. Arrancar ONOS (su compose vive en /opt/campus-sdn/onos)
 for p in 5811 5812 5813; do
   ssh -t -p "$p" ubuntu@10.20.12.185 \
-    'cd /opt/campus-sdn/deploy/compose && sudo docker compose -p campus-sdn \
-     -f srv1-platform.yml up -d onos'     # srv2/srv3: srv2/srv3-platform.yml
+    'cd /opt/campus-sdn/onos && sudo docker compose -p campus-sdn \
+     -f onos.yml up -d'
 done
 ```
 
