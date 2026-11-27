@@ -15,14 +15,17 @@ Cómo está montada la alta disponibilidad del piloto y cómo se comporta. Son d
 - `cluster.json` de ONOS: `node` (el nodo local, puerto 9876) y `storage` (atomix-1/2/3 en el 5679). El modo embebido (`storage: []`) **no forma clúster multi-nodo** — verificado en el código de ONOS 2.7 y en el slice (el Raft queda FOLLOWER sin líder porque los miembros no se descubren).
 - **Comportamiento:** Raft con quórum 2/3; la caída de un nodo conserva el clúster y la caída de dos lo deja sin quórum (riesgo declarado en el informe previo §3.4). Los seis switches apuntan a los tres controladores (`tcp:192.168.0.11–13:6653`) y el mastership lo negocia el clúster.
 
-**Estado 2026-11-19 — hallazgo.** El clúster está en **`READY/READY/READY`**:
-no hay un nodo `ACTIVE`; `/onos/v1/cluster/partitions` responde 500 con
-`SwimMembershipProtocol.getMember`; los logs muestran timeouts de Atomix
-desde 2026-11-18 13:29 y las vistas locales divergen (`sccs` 6/4,
-`hosts` 0, `flows` 80). La configuración de IDs/direcciones, la red de
-gestión, el NTP y el disco son correctos; la causa inmediata es la pérdida
-de líder/quórum del grupo Raft de Atomix. El diagnóstico completo, la
-recuperación y la prevención están en
+**Estado 2026-11-19 — recuperado.** El clúster está sano: srv1 `ACTIVE`,
+srv2 y srv3 `READY`; mastership repartido (srv1 sw3/sw4, srv2 sw1/sw2,
+srv3 sw5/sw6); `/onos/v1/system` con `nodes=3`, 6 dispositivos, 20
+enlaces y `sccs` iguales en los tres. El incidente del 2026-11-18 fue una
+pérdida de conectividad que dejó la membresía SWIM obsoleta; el volumen
+`atomix_data` no pudo reproducir `onos-leadership-elections` al
+reiniciar, así que se respaldó y se recreó. La ruta
+`/onos/v1/cluster/partitions` **no es un endpoint de salud**: coincide
+con `/cluster/{id}` y devuelve 500 para un nodo inexistente; la salud se
+lee en `/onos/v1/cluster` y `/onos/v1/system`. El diagnóstico completo,
+la recuperación y la prevención están en
 [`06-auditoria-cluster-onos.md`](06-auditoria-cluster-onos.md).
 
 ## 2. Plataforma: activo-activo con HAProxy/keepalived

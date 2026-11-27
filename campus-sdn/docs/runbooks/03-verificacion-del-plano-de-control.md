@@ -26,19 +26,28 @@ ssh -p 5811 ubuntu@10.20.12.185 'curl -s -u karaf:karaf http://127.0.0.1:8181/on
 
 **Esperado:** tres nodos — `srv1`, `srv2`, `srv3` en el puerto 9876 — con **un `ACTIVE` y dos `READY`** (quórum 2/3), y `lastUpdate` reciente. Sin quórum: revisar que `cluster.json` tenga `node` (el local) y `storage` (atomix-1/2/3 en el 5679) y que los tres Atomix estén vivos (sección 3).
 
-**Si los tres están `READY`** (sin `ACTIVE`) o `/cluster/partitions` responde 500:
+**Si los tres están `READY`** (sin `ACTIVE`), revisar la vista replicada y
+la membresía de Atomix:
 
 ```bash
 for p in 5811 5812 5813; do
-  ssh -p "$p" ubuntu@10.20.12.185     'curl -s -o /tmp/p -w "%{http_code} " -u karaf:karaf        http://127.0.0.1:8181/onos/v1/cluster/partitions; head -c 200 /tmp/p'
+  ssh -p "$p" ubuntu@10.20.12.185 \
+    'curl -s -u karaf:karaf http://127.0.0.1:8181/onos/v1/system'
 done
+ssh -p 5811 ubuntu@10.20.12.185 \
+  'curl -s http://127.0.0.1:5678/v1/cluster/nodes'
 ```
 
-Un 500 con `SwimMembershipProtocol.getMember` y timeouts de Atomix en
-`karaf.log` es el hallazgo del 2026-11-19: el almacén Raft perdió
-líder/quórum. No se sigue con el plano de datos hasta aplicar
-[`06-auditoria-cluster-onos.md`](../06-auditoria-cluster-onos.md) y
-recuperar un `ACTIVE`.
+**No usar `/onos/v1/cluster/partitions` como salud**: esa ruta coincide
+con `/cluster/{id}` y trata `partitions` como un nodo inexistente, lo que
+devuelve 500 con `SwimMembershipProtocol.getMember` aunque el clúster
+esté sano. Un `ConnectException` o `Suspected network partition` en los
+logs de Atomix, junto con una membresía SWIM incompleta, es el incidente
+del 2026-11-18. El procedimiento probado (respaldar y recrear
+`atomix_data`, arrancar Atomix y después ONOS, reequilibrar mastership e
+instalar el esqueleto) está en
+[`06-auditoria-cluster-onos.md`](../06-auditoria-cluster-onos.md). No se
+sigue con el plano de datos hasta recuperar un `ACTIVE`.
 
 **Aplicaciones activas** (el LLD exige descubrimiento y ARP, y prohíbe el reenvío reactivo):
 
@@ -72,7 +81,7 @@ ssh -t -p 5811 ubuntu@10.20.12.185 'sudo docker ps | grep atomix'     # y 5812, 
 ssh -t -p 5811 ubuntu@10.20.12.185 'sudo docker logs atomix 2>&1 | tail -5'
 ```
 
-**Esperado:** un contenedor `atomix` por servidor y, en los logs, `Transitioning to LEADER`/`FOLLOWER` de las particiones Raft (`system` y `raft`): los tres nodos negocian líderes entre sí. La caída de un Atomix deja el grupo con 2 de 3 y se reincorpora solo al volver. Si los logs muestran `Failed to locate management group` o `getMember`, y el clúster lleva tiempo en `READY/READY/READY`, aplicar la auditoría [`06`](../06-auditoria-cluster-onos.md): el volumen `atomix_data` puede tener estado Raft obsoleto.
+**Esperado:** un contenedor `atomix` por servidor y, en los logs, `Transitioning to LEADER`/`FOLLOWER` de las particiones Raft (`system` y `raft`): los tres nodos negocian líderes entre sí. La caída de un Atomix deja el grupo con 2 de 3 y se reincorpora solo al volver. Si los logs muestran `Failed to locate management group`, `java.net.ConnectException`, `Suspected network partition` o `Class is not registered: io.atomix.core.election.Leadership`, el volumen `atomix_data` puede tener estado de una generación anterior. La recuperación probada está en [`06`](../06-auditoria-cluster-onos.md): respaldar y recrear el volumen, arrancar Atomix, arrancar ONOS, reequilibrar el mastership e instalar el esqueleto.
 
 ## 4. Los switches gobernados
 

@@ -72,10 +72,12 @@ ANSIBLE_BECOME_PASS='<clave>' make status
 ```
 
 `make status` cierra con los servicios propios en verde y ONOS con 6
-dispositivos. Si el clúster está en `READY/READY/READY` en vez de un
-`ACTIVE` y dos `READY`, **no es un fallo de esta guía**: se diagnostica con
+dispositivos. Si el clúster no tiene un `ACTIVE` y dos `READY`, **no es un
+fallo de esta guía**: se diagnostica con
 [`06-auditoria-cluster-onos.md`](../06-auditoria-cluster-onos.md) antes de
-seguir con el plano de datos.
+seguir con el plano de datos. La ruta `/onos/v1/cluster/partitions` no se
+usa como salud: coincide con `/cluster/{id}` y devuelve 500 aunque el
+clúster esté sano.
 
 ## 4. Niveles de prueba
 
@@ -169,10 +171,13 @@ for p in 5811 5812 5813; do
 done
 ```
 
-**Esperado:** un nodo `ACTIVE` y dos `READY`; `/system` con 6 dispositivos,
-20 enlaces, 6 hosts y 60 flujos del esqueleto; `/cluster/partitions` sin
-500. Si los tres están `READY` o `/cluster/partitions` responde 500, aplicar
-la auditoría [`06`](../06-auditoria-cluster-onos.md) y no continuar a ciegas.
+**Esperado:** un nodo `ACTIVE` y dos `READY`; `/system` con `nodes=3`,
+6 dispositivos, 20 enlaces, los hosts aprendidos y los flujos del
+esqueleto (≥60), con `sccs` iguales en los tres. La ruta
+`/onos/v1/cluster/partitions` **no** es un criterio: coincide con
+`/cluster/{id}` y devuelve 500 para un nodo inexistente. Si los tres están
+`READY`, aplicar la auditoría [`06`](../06-auditoria-cluster-onos.md) y no
+continuar a ciegas.
 
 ### 6.3 Plano de datos y perfil BASE
 
@@ -260,8 +265,8 @@ control y el motor ya probados.
 ### 6.8 Alta disponibilidad y campañas
 
 - Failover ONOS: dos nodos conservan quórum y reasignan mastership; el
-  tercero se reincorpora. Si el clúster está degradado, primero se aplica
-  la auditoría [`06`](../06-auditoria-cluster-onos.md).
+  tercero se reincorpora. Si el clúster no tiene un `ACTIVE`, primero se
+  aplica la auditoría [`06`](../06-auditoria-cluster-onos.md).
 - Failover de la VIP: keepalived mueve `10.0.0.10` en 1–3 s.
 - R1/R2/R4: [`bench/`](../../bench/) con `SLICE_SUDO_PASSWORD` en el
   entorno; los resultados se guardan en `bench/results/`.
@@ -297,8 +302,10 @@ sigue verde. Las desviaciones se anotan en el runbook y en
 - El espejo (`ens6`) no está entregado; Suricata reinicia y R4 se mide con
   contadores de puerto.
 - El recurso restringido demo no está en el plano de datos (§6.5).
-- El clúster ONOS está en `READY/READY/READY` desde 2026-11-18; su
-  recuperación es la auditoría [`06`](../06-auditoria-cluster-onos.md).
+- El volumen `atomix_data` no se reutiliza entre generaciones del
+  clúster: al reconstruir la membresía se respalda y se recrea. El
+  incidente del 2026-11-18 y la recuperación del 2026-11-19 están en la
+  auditoría [`06`](../06-auditoria-cluster-onos.md).
 - La réplica PostgreSQL y la VIP están desplegadas, pero la promoción y el
   failover no están automatizados.
 - Las cuentas de comunidad del read model y del LDAP no coinciden: se crean

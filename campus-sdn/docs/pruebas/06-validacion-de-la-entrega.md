@@ -207,7 +207,7 @@ ssh -p 5811 ubuntu@10.20.12.185 \
 | python3 -c 'import json,sys; [print(a["name"], a["state"]) for a in json.load(sys.stdin)["applications"] if a["state"]=="ACTIVE"]'
 ```
 
-**Esperado:** `onos onosproject/onos:2.7.0` y `atomix` en cada servidor; **un nodo `ACTIVE` y dos `READY`** (quórum 2/3), con `lastUpdate` reciente; `/cluster/partitions` responde 200; activas `drivers`, `openflow`, `hostprovider`, `lldpprovider` y `proxyarp` (además de `openflow-base` y `optical-model`); `fwd` no está activa. **Estado 2026-11-19:** los tres están `READY` y el almacén Atomix falla; el criterio no se cumple hasta aplicar la auditoría [`06`](../06-auditoria-cluster-onos.md).
+**Esperado:** `onos onosproject/onos:2.7.0` y `atomix` en cada servidor; **un nodo `ACTIVE` y dos `READY`** (quórum 2/3), con `lastUpdate` reciente; `/onos/v1/system` con `nodes=3`, 6 dispositivos, 20 enlaces y `sccs` iguales en los tres; activas `drivers`, `openflow`, `hostprovider`, `lldpprovider` y `proxyarp` (además de `openflow-base` y `optical-model`); `fwd` no está activa. **Estado 2026-11-19:** el clúster está recuperado (srv1 `ACTIVE`, srv2/srv3 `READY`, mastership 2/2/2) y el criterio se cumple. `/onos/v1/cluster/partitions` no se usa como salud: coincide con `/cluster/{id}` y devuelve 500 para un nodo inexistente; el incidente y la recuperación están en [`06`](../06-auditoria-cluster-onos.md).
 
 ### 15. Conexión entre los switches y el controlador
 

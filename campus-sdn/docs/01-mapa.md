@@ -105,7 +105,7 @@ campus-sdn/
 │   ├── 03-formatos.md           # tutorial: leer YAML, JSON, OpenAPI y Compose
 │   ├── 04-alta-disponibilidad.md  # clúster ONOS/Atomix y activo-activo HAProxy/keepalived: cómo se comportan
 │   ├── 05-secuencia-y-validacion.md  # lo desplegado, lo pendiente y cómo se valida cada hito
-│   ├── 06-auditoria-cluster-onos.md  # hallazgo 2026-11-19: READY/READY/READY, causa y recuperación
+│   ├── 06-auditoria-cluster-onos.md  # incidente 2026-11-18 y recuperación 2026-11-19 del clúster
 │   ├── adr/                     # decisiones de código; se llena al decidir
 │   ├── mediciones/              # cifras medidas: recursos, latencias, llenado (se llena al medir)
 │   │   └── 01-consumo-de-recursos.md       # CPU/RAM/disco por servicio, módulo, controlador y switch
@@ -183,7 +183,7 @@ Y una tabla de respuesta rápida para ubicarse sin leer todo:
 | Cómo se demuestra que algo funciona | [`tests/`](../tests/) |
 | Cómo se prueba en el slice actual, en orden y con evidencia | [`docs/pruebas/07-guia-general-de-pruebas.md`](pruebas/07-guia-general-de-pruebas.md) |
 | Cómo está montada la alta disponibilidad (ONOS/Atomix, HAProxy/keepalived) | [`docs/04-alta-disponibilidad.md`](04-alta-disponibilidad.md) |
-| Por qué el clúster ONOS está en READY/READY/READY y cómo recuperarlo | [`docs/06-auditoria-cluster-onos.md`](06-auditoria-cluster-onos.md) |
+| Por qué falló el clúster ONOS el 2026-11-18 y cómo se recuperó | [`docs/06-auditoria-cluster-onos.md`](06-auditoria-cluster-onos.md) |
 | Qué está desplegado, qué falta y cómo se valida | [`docs/05-secuencia-y-validacion.md`](05-secuencia-y-validacion.md) |
 | Qué está hecho y qué falta | [`docs/02-estado.md`](02-estado.md) |
 
@@ -297,7 +297,7 @@ Y una tabla de respuesta rápida para ubicarse sin leer todo:
 | [03-formatos.md](03-formatos.md) | Tutorial de YAML, JSON, OpenAPI y Compose para quien nunca los vio |
 | [04-alta-disponibilidad.md](04-alta-disponibilidad.md) | Cómo está montada y se comporta la alta disponibilidad: clúster ONOS sobre Atomix y activo-activo HAProxy/keepalived con la VIP 10.0.0.10; declara la etapa 2 (datos replicados) sin desplegar |
 | [05-secuencia-y-validacion.md](05-secuencia-y-validacion.md) | La ruta completa: lo desplegado, lo pendiente (red de datos, `ens6`, etapa 2) y el criterio de validación de cada hito |
-| [06-auditoria-cluster-onos.md](06-auditoria-cluster-onos.md) | Evidencia, causa inmediata y recuperación del clúster ONOS en READY/READY/READY (2026-11-19) |
+| [06-auditoria-cluster-onos.md](06-auditoria-cluster-onos.md) | Evidencia, causa y recuperación del clúster ONOS (incidente 2026-11-18, recuperación 2026-11-19) |
 | [adr/](adr/) | Decisiones de código que no se deducen del código (se llenan al decidir) |
 | [runbooks/](runbooks/) | Procedimientos operativos paso a paso: [01-despliegue-del-slice.md](runbooks/01-despliegue-del-slice.md) — el día-D; [03-verificacion-del-plano-de-control.md](runbooks/03-verificacion-del-plano-de-control.md) — controlador y switches; [04-perfil-base.md](runbooks/04-perfil-base.md) — esqueleto BASE; [05-r1-control-de-acceso.md](runbooks/05-r1-control-de-acceso.md) — R1 y la matriz de permisos (el 02 es el registro del slice anterior) |
 

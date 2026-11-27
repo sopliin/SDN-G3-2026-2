@@ -29,7 +29,68 @@ Cada cambio purga la tabla MAC del switch (`ovs-appctl fdb/flush`) para no arras
 
 ## 2. Por qué no RSTP en este slice
 
-La red del proveedor filtra los BPDUs entre VMs (verificado: sw1 los emite y sw2 no los recibe), así que RSTP no puede converger: con `stp_enable`, cada switch se creería raíz y pondría todos sus puertos en forwarding, y los cinco enlaces redundantes activos con el reenvío NORMAL de la escalera provocarían la tormenta de broadcast que ya se midió en el piloto (2026-11-13). El protocolo de árbol aquí es el controlador — exactamente lo que decidió el diseño (RA-07: «la redundancia no cuesta un protocolo de árbol»). En el campus físico (Pica8), donde los BPDUs viajan, RSTP con root guard vuelve a ser una opción; la estrategia completa está en el plan §10.4.
+La red del proveedor filtra los BPDUs entre VMs, así que RSTP no puede
+converger: cada switch se cree raíz y pone todos sus puertos en
+forwarding. Con los cinco enlaces redundantes activos en la VLAN de
+datos y el reenvío NORMAL de la escalera, eso provoca la tormenta de
+broadcast que ya se midió en el piloto (2026-11-13). El protocolo de
+árbol aquí es el controlador — exactamente lo que decidió el diseño
+(RA-07: «la redundancia no cuesta un protocolo de árbol»). En el campus
+físico (Pica8), donde los BPDUs viajan, RSTP con root guard vuelve a ser
+una opción; la estrategia completa está en el plan §10.4.
+
+**Comprobación (2026-11-19).** RSTP está habilitado en los seis
+(`rstp_enable=true`, `stp_enable=false`), y aun así cada bridge se
+declara raíz. En el enlace sw1 `ens9` ↔ sw2 `ens4`:
+
+```bash
+# sw1: BPDUs salientes (3 en 6 s, uno cada 2 s)
+ssh -t -p 5821 ubuntu@10.20.12.185 \
+  "sudo tcpdump -i ens9 -n -e -Q out -c 3 'ether dst 01:80:c2:00:00:00'"
+
+# sw2: BPDUs en ens4 (si no hay entrantes, solo aparece el BPDU propio)
+ssh -t -p 5822 ubuntu@10.20.12.185 \
+  "sudo tcpdump -i ens4 -n -e -l -c 3 'ether dst 01:80:c2:00:00:00'"
+```
+
+sw1 emite BPDUs RSTP con origen `fa:16:3e:6e:04:5f` y
+`bridge-id 8000.72:d9:78:4b:2c:4a.8002`. En sw2 `ens4` solo se ven los
+BPDUs propios (`fa:16:3e:cc:47:91`,
+`bridge-id 8000.02:9a:80:2b:5e:45.8004`); no llega ninguno de sw1. La
+salida de `ovs-appctl rstp/show` en sw1 lo confirma: `This bridge is the
+root` y todos los puertos en `Designated Forwarding`.
+
+RSTP habilitado **no aporta protección** en este slice: no converge y no
+bloquea ningún puerto. El agente `campus-sdn-tree` es la única
+protección efectiva. Para evitar una falsa sensación de seguridad se
+puede deshabilitar en los seis:
+
+```bash
+for p in 5821 5822 5823 5824 5825 5826; do
+  ssh -t -p "$p" ubuntu@10.20.12.185 \
+    'sudo ovs-vsctl set Bridge br0 rstp_enable=false'
+done
+```
+
+**Para que RSTP funcione de verdad en el piloto** hace falta cambiar el
+transporte de los BPDUs, no la configuración de OVS:
+
+1. **Que el proveedor deje de filtrarlos.** Es la opción correcta: pedir
+   que permita las tramas con destino `01:80:c2:00:00:00` y LLC `0x42`
+   entre los puertos de sw1–sw6 (desactivar el BPDU filter del puerto).
+   ONOS ya descubre los enlaces con BDDP (`0x8942`), así que el filtro es
+   específico de BPDU. Con eso, RSTP converge con la configuración
+   actual.
+2. **Encapsular el L2 en un overlay** (VXLAN o GRE) y correr RSTP sobre
+   los túneles. Funciona, pero cambia el plano de datos: los enlaces
+   físicos pasan a ser underlay y el árbol se calcula sobre el overlay.
+   Antes de migrar, conviene probarlo en dos switches con dos túneles y
+   ver un puerto bloqueado.
+
+RSTP y el agente **no se mezclan**: si RSTP empieza a converger y el
+agente sigue moviendo VLANs, se pelean por los mismos puertos. En el
+campus físico (Pica8, enlaces directos) RSTP con root guard vuelve a ser
+la opción; el filtro es una limitación del piloto de VMs.
 
 ## 3. Verificación del estado
 
