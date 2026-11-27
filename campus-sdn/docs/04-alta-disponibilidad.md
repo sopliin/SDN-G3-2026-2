@@ -83,3 +83,33 @@ La promoción **no está automatizada** y no se ejecutó en el slice: hacerlo si
 ## 5. Riesgos verificados y plan
 
 Una revisión en vivo (2026-11-19; diagnóstico histórico, antes de las recuperaciones posteriores del clúster) encontró que la HA de hoy cubre la entrada (VIP), el clúster de control y la base, pero no el estado ni el control efectivo: srv1 es maestro de los seis switches, srv2/srv3 siguen en `READY`, ONOS, Atomix, el bus y PostgreSQL escuchan en las IP de datos, los PACKET_IN de ARP no tienen límite y las instancias duplicadas de Auditoría, Monitor, Detección e Incidentes compiten por la misma cola. El diagnóstico completo, la amenaza de saturación del canal de control, los paquetes de trabajo (CP-1…CP-7, SV-1…SV-8), las pruebas de failover y el calendario están en [`plan/implementation/13_plan_de_alta_disponibilidad.md`](../../plan/implementation/13_plan_de_alta_disponibilidad.md).
+
+## 6. Failover de la VIP: prueba y limpieza
+
+Probado el 2026-11-27:
+
+1. Al detener HAProxy en srv2, keepalived movió la VIP a srv3 en **≈8 s**;
+   srv3 respondía `200` en local.
+2. Los clientes h1/h3 siguieron con la MAC antigua de la VIP. ONOS tenía
+   **dos hosts** con `10.0.0.10` (srv2 y srv3); el `proxyarp` respondía la
+   MAC del maestro anterior y el portal daba `000`.
+3. Se eliminó el host obsoleto en ONOS y se vació la tabla ARP del
+   cliente:
+
+   ```bash
+   # MAC del dueño anterior de la VIP
+   curl -u karaf:karaf -X DELETE \
+     http://127.0.0.1:8181/onos/v1/hosts/FA:16:3E:DA:11:77/None
+   ssh -t -p 5001 ubuntu@10.20.12.185 'sudo ip neigh flush dev ens4'
+   ```
+
+4. El portal volvió a `200` y la ARP quedó asociada a la MAC de srv3.
+5. Al devolver HAProxy a srv2, la VIP volvió en **≈14 s**; se repitió la
+   limpieza con la MAC de srv3 y h1/h3 quedaron en `200`.
+
+**Conclusión:** el failover de la VIP funciona, pero **no es transparente**
+si ONOS conserva el host de la VIP del maestro anterior. Es el riesgo
+CP-8 del plan de HA; la limpieza debe automatizarse en el `notify_master`
+de keepalived o en una sonda que borre el host obsoleto y fuerce el
+reaprendizaje. No se declara «failover sin intervención» hasta que eso
+esté implementado.

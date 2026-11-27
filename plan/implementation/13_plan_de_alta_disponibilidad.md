@@ -70,7 +70,7 @@ Cada paquete indica su verificación y su criterio de salida. Todo cambio entra 
 | CP-5 | Gestión cerrada a los hosts del laboratorio | Mismo firewall de CP-4: descartar desde `192.168.0.101–104` todo puerto de la plataforma | Conexión a `192.168.0.11:6653` desde `ens3` de h1 rechazada | Media | |
 | CP-6 | R4 vigila a la plataforma | `MONITOR_TARGETS=10.0.0.10,10.0.0.11,10.0.0.12,10.0.0.13,10.0.0.104` | Ensayo R4 contra la VIP detectado y mitigado en el borde del atacante | Media | |
 | CP-7 | **Experimento de saturación del control** | Ver §4.2 | Cifras con y sin CP-3 y CP-4 | Alta | |
-| CP-8 | Resolución de vecinos que se recupera sola | keepalived con `vrrp_garp_master_refresh` (ARP gratuito periódico de la VIP; plantilla `keepalived.conf.j2`) y una sonda (ARP a la VIP desde un host o el gateway) que, si falla, reactiva `org.onosproject.proxyarp` por REST y alerta; investigar la causa raíz junto con CP-1 | Reiniciar el clúster ONOS y comprobar que el portal vuelve a responder sin intervención (tiempo a medir) | Alta | |
+| CP-8 | Resolución de vecinos que se recupera sola. **Probado 2026-11-27:** la VIP migra en ≈8 s y vuelve en ≈14 s, pero ONOS conserva el host de la VIP del maestro anterior; hay que borrar ese host (`DELETE /hosts/<MAC>/None`) y vaciar la ARP del cliente. Automatizarlo en `notify_master`/sonda | keepalived con `vrrp_garp_master_refresh` (ARP gratuito periódico de la VIP; plantilla `keepalived.conf.j2`) y una sonda (ARP a la VIP desde un host o el gateway) que, si falla, reactiva `org.onosproject.proxyarp` por REST y alerta; investigar la causa raíz junto con CP-1 | Reiniciar el clúster ONOS y comprobar que el portal vuelve a responder sin intervención (tiempo a medir) | Alta | |
 
 ### 3.2 Servicios
 
