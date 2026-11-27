@@ -113,3 +113,25 @@ CP-8 del plan de HA; la limpieza debe automatizarse en el `notify_master`
 de keepalived o en una sonda que borre el host obsoleto y fuerce el
 reaprendizaje. No se declara «failover sin intervención» hasta que eso
 esté implementado.
+
+## 7. Failover de maestría: prueba real
+
+Probado el 2026-11-27 con la maestría concentrada en srv2:
+
+1. Se detuvo ONOS en srv2 (`docker stop onos`), dejando Atomix vivo y
+   quórum 2/3.
+2. En **≈2 s** ONOS reasignó las maestras: sw1 → srv3, sw2/sw3 → srv1,
+   sw4/sw5/sw6 → srv3.
+3. Se ejecutó `deploy/scripts/reconcile_mastership.py` en los seis
+   switches para alinear el rol OpenFlow con la nueva maestría.
+4. Con srv2 caído, h1 hizo login académico, recibió regla 200 y alcanzó
+   h4; h3 alcanzó el portal. El plano de datos sobrevivió.
+5. Se arrancó ONOS en srv2 y se devolvieron las maestras a srv2 para
+   recuperar la configuración estable de `proxyarp`; se reinstaló el
+   esqueleto y se repitió la prueba de portal.
+
+**Límite:** la maestría quedó activo-pasiva en srv2. Repartirla entre
+srv1/srv2/srv3 hizo que `proxyarp` dejara de responder en algunos
+caminos; por eso no se deja balanceada hasta corregir ese extremo (CP-2
+del plan 13). El reconciliador es obligatorio tras cualquier cambio de
+maestría: ONOS 2.7 no siempre envía el `role-request` al switch.
