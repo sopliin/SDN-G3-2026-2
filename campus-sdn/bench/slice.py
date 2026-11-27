@@ -73,10 +73,10 @@ SUDO_PASSWORD = os.environ.get("SLICE_SUDO_PASSWORD", "")  # sin secretos en el 
 ONOS_USER = os.environ.get("ONOS_USER", "karaf")
 ONOS_PASSWORD = os.environ.get("ONOS_PASSWORD", "karaf")
 
-PORTS = {"srv1": 5811, "srv2": 5812, "srv3": 5813,
-         "sw1": 5821, "sw2": 5822, "sw3": 5823,
-         "sw4": 5824, "sw5": 5825, "sw6": 5826,
-         "h1": 5801, "h2": 5802, "h3": 5803, "h4": 5804,
+PORTS = {"srv1": 5011, "srv2": 5012, "srv3": 5013,
+         "sw1": 5021, "sw2": 5022, "sw3": 5023,
+         "sw4": 5024, "sw5": 5025, "sw6": 5026,
+         "h1": 5001, "h2": 5002, "h3": 5003, "h4": 5004,
          "gw": 22}
 
 # Plano de datos: IP y MAC de la NIC de datos (ens4 en los hosts, ens5 en

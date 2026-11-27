@@ -45,3 +45,6 @@ __pycache__/
 campus-sdn/services/common/build/
 *.egg-info/
 campus-sdn/bench/results/*-unit/coverage/
+
+# Documento privado de acceso a servicios (credenciales reales, solo local)
+campus-sdn/docs/privado/

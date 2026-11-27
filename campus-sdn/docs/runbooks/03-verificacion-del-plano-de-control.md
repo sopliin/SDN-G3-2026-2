@@ -112,3 +112,37 @@ ssh -p 5811 ubuntu@10.20.12.185 'curl -s -u karaf:karaf http://127.0.0.1:8181/on
 - **ONOS purga los flujos que no instaló él**: toda entrada entra por su API REST (así trabaja el esqueleto y el adaptador); una entrada por `ovs-ofctl` vive segundos.
 - **El retiro exacto es por selectores**, no por cookie (ONOS sustituye la cookie por la de su `appId`).
 - **Capacidades medidas** (sonda `--probe` del 2026-11-13, en `implementation/inventario/new/`): meters, groups, espejo, colas y VLAN trunk = sí; sFlow/NetFlow y cookie_timeout = no.
+
+## 6. Sincronizar el rol OpenFlow tras un cambio de maestría
+
+En ONOS 2.7 de este slice, cambiar la maestría por REST (`PUT
+/onos/v1/mastership`) actualiza el almacén del clúster pero **no siempre
+envía el `role-request` al switch**. El switch conserva como `master` al
+controlador anterior; el nuevo recibe `other` y sus `packet-out` se
+descartan (ARP/proxyarp deja de responder).
+
+El reconciliador `deploy/scripts/reconcile_mastership.py` consulta
+`/onos/v1/mastership/<dpid>/master` y ajusta los tres controladores del
+switch local:
+
+```bash
+for p in 5021 5022 5023 5024 5025 5026; do
+  scp -P "$p" deploy/scripts/reconcile_mastership.py \
+    ubuntu@10.20.12.185:/tmp/
+  ssh -t -p "$p" ubuntu@10.20.12.185 \
+    'sudo python3 /tmp/reconcile_mastership.py'
+done
+```
+
+Comprobación:
+
+```bash
+ssh -t -p 5023 ubuntu@10.20.12.185 \
+  'sudo ovs-vsctl --columns=target,role --format=csv list controller'
+# El controlador del nodo maestro debe tener role=master; los otros other.
+```
+
+Después de cualquier cambio de maestría o failover hay que ejecutarlo en
+los switches afectados y probar ARP/portal. Es un parche operativo: la
+solución definitiva es que ONOS envíe el rol o un temporizador que
+reconcilie; queda anotado en el plan de HA.
