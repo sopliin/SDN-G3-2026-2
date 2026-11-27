@@ -32,6 +32,7 @@ una prueba manual del slice no cubre los casos de una suite.
 | [`06-validacion-de-la-entrega.md`](06-validacion-de-la-entrega.md) | los 20 criterios de evaluación con su salida esperada |
 | [`09-guia-general-de-pruebas.md`](09-guia-general-de-pruebas.md) | este documento: proceso completo |
 | [`10-motor-de-reglas.md`](10-motor-de-reglas.md) | motor de contexto: sync, DSL, reglas, elevaciones y decisiones |
+| [`requerimientos/00-como-usar.md`](requerimientos/00-como-usar.md) | validación manual por requerimiento (R1, R2 y R4) |
 | [`runbooks/01-despliegue-del-slice.md`](../runbooks/01-despliegue-del-slice.md) | desplegar desde cero |
 | [`runbooks/03-verificacion-del-plano-de-control.md`](../runbooks/03-verificacion-del-plano-de-control.md) | ONOS/Atomix, apps y switches |
 | [`runbooks/04-perfil-base.md`](../runbooks/04-perfil-base.md) | perfil BASE y escalera en el plano de datos |
@@ -94,7 +95,7 @@ La suite completa:
 ```bash
 cd campus-sdn
 ./.venv/bin/pytest tests -q
-# Esperado 2026-11-27: 518 passed, 1 skipped
+# Esperado 2026-11-27: 519 passed, 1 skipped
 ```
 
 El `skip` es `test_postgres_store_roundtrip`: el venv local no tiene
@@ -123,7 +124,7 @@ imágenes y la sincronía de perfiles. **Esperado: 156 passed.**
 | `test_policy_store.py` | migraciones, `MemoryStore`/`PostgresStore`, modo degradado, sesiones | 13 passed, 1 skipped |
 | `test_dsl.py` | tokenizer, parser, render, validador y 5 rechazos | 19 passed |
 | `test_evaluator.py` | catálogo, listas, fechas, cortocircuito, ruta ausente | 14 passed |
-| `test_engine.py` | HC, contexto, prioridad/deny, restringido, frescura, operador fuera | 15 passed |
+| `test_engine.py` | HC, contexto, prioridad/deny, restringido, frescura, fechas JSONB | 16 passed |
 | `test_ip7_r1_authentication.py` | cuarentena, rechazo uniforme y autenticación R1 | 20 passed |
 | `test_ip7_r2_authorization.py` | autorización por permiso/recurso y default deny | 16 passed |
 | `test_ip7_r4_ddos.py` | detección, mitigación y liberación R4 | 19 passed |

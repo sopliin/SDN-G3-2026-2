@@ -309,7 +309,7 @@ cd campus-sdn && ./.venv/bin/pytest tests -q
 ./.venv/bin/python tools/policyctl.py decisions list --limit 20
 ```
 
-**Esperado:** 518 passed, 1 skipped; `R-PC-SDN` en la lista; el snapshot de
+**Esperado:** 519 passed, 1 skipped; `R-PC-SDN` en la lista; el snapshot de
 `USR-0056` con ciclo 8 y SDN; el preview con `USR-0056` en la muestra; la
 decisión de la regla y, tras una elevación aprobada, la concesión con TTL.
 La prueba de red del segmento restringido queda pendiente (§6.5 de la guía).

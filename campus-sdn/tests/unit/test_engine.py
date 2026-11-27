@@ -5,7 +5,8 @@ catálogo/evaluador (Task 5) y la política base. Se prueba contra
 `MemoryStore` sembrado; no hay IAM ni PostgreSQL.
 """
 
-from datetime import datetime, timezone
+import json
+from datetime import date, datetime, timezone
 
 import pytest
 
@@ -146,3 +147,26 @@ def test_deny_blocks_a_base_permitted_non_restricted_resource(store):
     result = decide(store, req(resource="library"))
     assert result["result"] == "deny"
     assert result["matched_rule_id"] == "R-DENY"
+
+
+class _JsonStore(MemoryStore):
+    """MemoryStore que exige JSON serializable, como JSONB en PostgreSQL."""
+
+    def append(self, table, row):
+        json.dumps(row)
+        return super().append(table, row)
+
+
+def test_decision_trail_serializes_postgres_dates():
+    store = _JsonStore()
+    seed_store(store)
+    rule = next(row for row in store.rows("policy_rules")
+                if row["rule_id"] == "R-PC-SDN")
+    store.upsert("policy_rules", {**rule, "valid_to": date(2026, 12, 31)})
+
+    result = decide(store, req())
+
+    assert result["result"] == "permit"
+    decisions = store.rows("policy_decisions")
+    assert decisions
+    assert isinstance(decisions[-1]["validity"]["valid_to"], str)

@@ -117,7 +117,8 @@ campus-sdn/
 │   │   ├── 07-campanas-en-el-slice.md         # campañas R1/R2/R4 y resultados crudos
 │   │   ├── 08-demostracion-en-vivo.md         # guion de la demostración en vivo
 │   │   ├── 09-guia-general-de-pruebas.md      # proceso completo: local, slice, motor y evidencias
-│   │   └── 10-motor-de-reglas.md              # sync, DSL, reglas, elevaciones y decisiones
+│   │   ├── 10-motor-de-reglas.md              # sync, DSL, reglas, elevaciones y decisiones
+│   │   └── requerimientos/                    # R1, R2 y R4: pruebas manuales una por una
 │   └── runbooks/                # procedimientos operativos; se llenan al operar
 │       ├── 01-despliegue-del-slice.md            # el día-D, de las VMs entregadas al entorno verificado
 │       ├── 03-verificacion-del-plano-de-control.md  # clúster ONOS/Atomix, apps, switches y failover: verificable hoy
@@ -282,7 +283,7 @@ Y una tabla de respuesta rápida para ubicarse sin leer todo:
 |---|---|---|
 | [contract/](../tests/contract/) | ¿Cada pieza cumple su promesa? | 156 pruebas: eventos y envoltura, política y su sincronía, acciones, autorización, idioma, imágenes y perfiles |
 | [integration/](../tests/integration/) | ¿Las piezas funcionan juntas? | 239 pruebas: IAM, portal, consola, políticas, directorio, reglas, elevaciones, entitlements, CLI, adaptador, detección, incidentes, monitor, registry, auditoría y árbol SDN |
-| [unit/](../tests/unit/) | ¿Las funciones y el motor cumplen su contrato? | 123 pruebas + 1 skip: almacén/migraciones, DSL, evaluador, motor e IP7 R1/R2/R4 |
+| [unit/](../tests/unit/) | ¿Las funciones y el motor cumplen su contrato? | 124 pruebas + 1 skip: almacén/migraciones, DSL, evaluador, motor e IP7 R1/R2/R4 |
 | [e2e/](../tests/e2e/) | ¿El sistema cumple su propósito? | (pendiente) el flujo completo de un incidente en el slice |
 
 **Por qué existe:** porque las campañas de la etapa 3 (R4, permisos, resiliencia) necesitan evidencia reproducible, no demostraciones manuales.

@@ -338,6 +338,17 @@ def _result(result: str, reasons: list[str], *, trace: dict,
     }
 
 
+def _jsonable(value: Any) -> Any:
+    """Normaliza fechas para JSONB (psycopg no serializa ``date``)."""
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, dict):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(item) for item in value]
+    return value
+
+
 def _record(store: Store, request: dict, result: dict) -> None:
     """Traza best-effort: una base caída no debe romper la decisión."""
     try:
@@ -347,16 +358,17 @@ def _record(store: Store, request: dict, result: dict) -> None:
             "action": request.get("action"),
             "permission": request.get("permission"),
             "resource_id": request.get("resource_id"),
-            "context": request.get("context") or {},
-            "state": request.get("state") or {},
-            "validity": (result.get("trace") or {}).get("validity") or {},
+            "context": _jsonable(request.get("context") or {}),
+            "state": _jsonable(request.get("state") or {}),
+            "validity": _jsonable(
+                (result.get("trace") or {}).get("validity") or {}),
             "matched_rule_id": result.get("matched_rule_id"),
             "matched_rule_version": result.get("matched_rule_version"),
             "matched_grant_id": result.get("matched_grant_id"),
             "priority": result.get("priority"),
             "result": result.get("result"),
-            "reasons": result.get("reasons") or [],
-            "trace": result.get("trace") or {},
+            "reasons": _jsonable(result.get("reasons") or []),
+            "trace": _jsonable(result.get("trace") or {}),
         })
     except Exception:
         LOGGER.warning("no se pudo registrar la decisión", exc_info=True)

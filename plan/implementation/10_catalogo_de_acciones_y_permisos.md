@@ -173,6 +173,23 @@ El cambio está en `services/iam/main.py` (`SESSION_SCOPE`). `PROFILE_SCOPES`
 permite fijar otros alcances por despliegue. El switch materializa el rol
 con una regla por alcance; la decisión queda en `iam_decisions`.
 
+### 7.1 `PROFILE_DENY`: veto de los servicios internos
+
+**Decisión 2026-11-27.** Los perfiles `academic` y `guest` no alcanzan
+las IP de datos de los servidores (`10.0.0.11–13`): son el bus, PostgreSQL,
+ONOS y OpenFlow, no recursos de usuario. El IAM envía esa lista como
+`deny` en la orden I2 y el adaptador la instala como **DROP 210**, por
+encima de la sesión 200. Es una **restricción dura del perfil**, no una
+regla dinámica: una regla o elevación que conceda un recurso alojado en
+esas IP no la reabre. El portal y las APIs se sirven por la VIP
+`10.0.0.10` (regla 150); para abrir un recurso interno habría que cambiar
+el perfil o esta lista y versionar la decisión.
+
+La lista se configura con `PROFILE_DENY` (JSON) por despliegue. Su
+traslado a `permissions.yaml` queda como tarea de consolidación; hasta
+entonces se documenta aquí como restricción de despliegue. Esta decisión
+es la que sostiene la precisión de R2 medida en 100 % (antes, 60 %).
+
 ## 8. Correcciones que este catálogo obligó a hacer
 
 | Hallazgo | Corrección |
