@@ -1,0 +1,10 @@
+[Unit]
+Description=Revisa la cadena R4 cada 5 s
+
+[Timer]
+OnBootSec=10s
+OnUnitActiveSec=5s
+Unit=campus-sdn-chain-ha.service
+
+[Install]
+WantedBy=timers.target

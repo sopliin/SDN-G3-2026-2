@@ -135,3 +135,27 @@ srv1/srv2/srv3 hizo que `proxyarp` dejara de responder en algunos
 caminos; por eso no se deja balanceada hasta corregir ese extremo (CP-2
 del plan 13). El reconciliador es obligatorio tras cualquier cambio de
 maestría: ONOS 2.7 no siempre envía el `role-request` al switch.
+
+## 8. Cadena R4 activo-pasivo
+
+El 2026-11-27 se instaló `deploy/scripts/chain_ha.sh` con un systemd
+timer de 5 s en srv2 y srv3. El script arranca `s2-monitor`,
+`s2-detection` y `s3-incidents` solo en el nodo que tiene la VIP y los
+detiene en el otro.
+
+Prueba:
+
+1. Se detuvo HAProxy en srv2; la VIP pasó a srv3 en ≈10 s y, tras el
+   timer, la cadena de srv3 estaba arriba (13 s) con un consumidor por
+   cola; la de srv2 quedó detenida.
+2. Se arrancó HAProxy en srv2; la VIP volvió en ≈10 s. srv2 arrancó su
+   cadena (contenedores en `health: starting`) y, tras retirar la VIP
+   duplicada de srv3 con `docker restart keepalived`, srv3 detuvo la
+   suya.
+3. h1 y h3 volvieron a `200`.
+
+Srv3 tiene el monitor/detección con `I2_URL=http://10.0.0.13:8090` y los
+umbrales de campaña; srv2 conserva la cadena activa. La limitación es
+que el cambio depende del timer (hasta 5 s) y de que la VIP no quede
+duplicada; el `garp_master_refresh` y la limpieza de host de la sección 6
+siguen siendo necesarios.

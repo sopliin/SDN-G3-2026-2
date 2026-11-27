@@ -1,0 +1,11 @@
+[Unit]
+Description=Mantiene la cadena R4 en el nodo con la VIP
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/campus-sdn/chain_ha.sh
+
+[Install]
+WantedBy=multi-user.target
