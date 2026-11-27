@@ -3,7 +3,7 @@
 **Proyecto:** Solución de seguridad para una red de campus académico
 **Fase:** Implementación — Pruebas sobre el slice del laboratorio
 **Estado:** Vivo — se actualiza cuando el slice cambia
-**Proceso completo de pruebas:** [`07-guia-general-de-pruebas.md`](07-guia-general-de-pruebas.md).
+**Proceso completo de pruebas:** [`09-guia-general-de-pruebas.md`](09-guia-general-de-pruebas.md).
 
 ---
 

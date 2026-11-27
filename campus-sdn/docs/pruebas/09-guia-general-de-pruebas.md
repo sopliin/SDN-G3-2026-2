@@ -2,7 +2,7 @@
 
 **Proyecto:** Solución de seguridad para una red de campus académico
 **Fase:** Implementación — Pruebas
-**Estado:** Vivo — 2026-11-19
+**Estado:** Vivo — 2026-11-27
 **Alcance:** cómo se prueba el prototipo completo, en qué orden, con qué
 órdenes, qué evidencia se guarda y cuándo se considera cerrado un hito.
 
@@ -30,8 +30,8 @@ una prueba manual del slice no cubre los casos de una suite.
 | [`03-el-controlador-sus-tareas.md`](03-el-controlador-sus-tareas.md) | cómo ONOS descubre y qué se ve en su API/GUI |
 | [`04-autenticacion-y-autorizacion.md`](04-autenticacion-y-autorizacion.md) | los tres reinos, sesiones, puestos, consola y traza |
 | [`06-validacion-de-la-entrega.md`](06-validacion-de-la-entrega.md) | los 20 criterios de evaluación con su salida esperada |
-| [`07-guia-general-de-pruebas.md`](07-guia-general-de-pruebas.md) | este documento: proceso completo |
-| [`08-motor-de-reglas.md`](08-motor-de-reglas.md) | motor de contexto: sync, DSL, reglas, elevaciones y decisiones |
+| [`09-guia-general-de-pruebas.md`](09-guia-general-de-pruebas.md) | este documento: proceso completo |
+| [`10-motor-de-reglas.md`](10-motor-de-reglas.md) | motor de contexto: sync, DSL, reglas, elevaciones y decisiones |
 | [`runbooks/01-despliegue-del-slice.md`](../runbooks/01-despliegue-del-slice.md) | desplegar desde cero |
 | [`runbooks/03-verificacion-del-plano-de-control.md`](../runbooks/03-verificacion-del-plano-de-control.md) | ONOS/Atomix, apps y switches |
 | [`runbooks/04-perfil-base.md`](../runbooks/04-perfil-base.md) | perfil BASE y escalera en el plano de datos |
@@ -94,7 +94,7 @@ La suite completa:
 ```bash
 cd campus-sdn
 ./.venv/bin/pytest tests -q
-# Esperado 2026-11-19: 419 passed, 1 skipped
+# Esperado 2026-11-27: 518 passed, 1 skipped
 ```
 
 El `skip` es `test_postgres_store_roundtrip`: el venv local no tiene
@@ -110,7 +110,7 @@ El `skip` es `test_postgres_store_roundtrip`: el venv local no tiene
 
 Cubre la política (`permissions.yaml` y su gemelo), las acciones
 (`actions.yaml`), la autorización (`authz`), los eventos, el idioma, las
-imágenes y la sincronía de perfiles. **Esperado: 126 passed.**
+imágenes y la sincronía de perfiles. **Esperado: 156 passed.**
 
 ### 5.2 Unidad
 
@@ -124,6 +124,10 @@ imágenes y la sincronía de perfiles. **Esperado: 126 passed.**
 | `test_dsl.py` | tokenizer, parser, render, validador y 5 rechazos | 19 passed |
 | `test_evaluator.py` | catálogo, listas, fechas, cortocircuito, ruta ausente | 14 passed |
 | `test_engine.py` | HC, contexto, prioridad/deny, restringido, frescura, operador fuera | 15 passed |
+| `test_ip7_r1_authentication.py` | cuarentena, rechazo uniforme y autenticación R1 | 20 passed |
+| `test_ip7_r2_authorization.py` | autorización por permiso/recurso y default deny | 16 passed |
+| `test_ip7_r4_ddos.py` | detección, mitigación y liberación R4 | 19 passed |
+| `test_r4_release_and_attribution.py` | atribución de la racha y retiro de meters | 7 passed |
 
 ### 5.3 Integración
 
@@ -133,7 +137,7 @@ imágenes y la sincronía de perfiles. **Esperado: 126 passed.**
 
 Cubre IAM, portal, consola, políticas, directorio, reglas, elevaciones,
 entitlements, CLI, adaptador, detección, incidentes, monitor, registry,
-auditoría y el árbol SDN. **Esperado: 232 passed.**
+auditoría y el árbol SDN. **Esperado: 239 passed.**
 
 ### 5.4 Un archivo concreto
 
@@ -194,7 +198,7 @@ cruzado, SSO de consola, sesiones y decisiones `iam_decisions`.
 
 ### 6.5 Motor de reglas: extremo a extremo
 
-Procedimiento detallado: [`08-motor-de-reglas`](08-motor-de-reglas.md) y
+Procedimiento detallado: [`10-motor-de-reglas`](10-motor-de-reglas.md) y
 [`runbooks/07`](../runbooks/07-motor-de-reglas.md). Antes de empezar:
 
 ```bash

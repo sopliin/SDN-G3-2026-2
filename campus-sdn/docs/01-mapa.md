@@ -8,7 +8,7 @@
 
 ## 1. Propósito
 
-Que cualquiera que abra este repositorio sepa, en pocos minutos, **qué hay, qué significa cada pieza y cómo se conectan**. Responde cuatro preguntas en este orden: qué es este repositorio (§2), cómo se ve completo (§3), por dónde se empieza a leer (§4), qué es y para qué sirve cada pieza (§5) y qué flujos las unen (§6). Cuando un formato no se entienda, [`03-formatos.md`](03-formatos.md) lo explica desde cero. Las reglas de implementación están en [`../CLAUDE.md`](../CLAUDE.md).
+Que cualquiera que abra este repositorio sepa, en pocos minutos, **qué hay, qué significa cada pieza y cómo se conectan**. Responde cuatro preguntas en este orden: qué es este repositorio (§2), cómo se ve completo (§3), por dónde se empieza a leer (§4), qué es y para qué sirve cada pieza (§5) y qué flujos las unen (§6). Cuando un formato no se entienda, [`03-formatos.md`](03-formatos.md) lo explica desde cero.
 
 ## 2. Qué es este repositorio
 
@@ -23,14 +23,11 @@ El corpus es el plano; este repositorio es la obra. Todo lo que aquí existe mat
 
 ## 3. El árbol, de un vistazo
 
-Las carpetas marcadas *(pendiente)* existen a propósito: fijan el lugar de cada pieza antes de escribirla, para que el orden de construcción del plan se vea en la estructura. `tree` no muestra los archivos ocultos (`.gitignore`, `.env.example`, `.gitkeep`); los `.gitkeep` están vacíos y existen solo porque git no guarda carpetas vacías.
+Las carpetas marcadas *(pendiente)* existen a propósito: fijan el lugar de cada pieza antes de escribirla, para que el orden de construcción del plan se vea en la estructura. Lo que no se versiona está en el `.gitignore` de la raíz del repositorio. `tree` no muestra los archivos ocultos (`.env.example`, `.gitkeep`); los `.gitkeep` están vacíos y existen solo porque git no guarda carpetas vacías.
 
 ```text
 campus-sdn/
-├── CLAUDE.md                    # reglas de implementación y documentación: leer antes de tocar
-├── README.md                    # puerta de entrada: objetivos make, reglas y enlaces
 ├── Makefile                     # única puerta de operación: cada tarea es un objetivo
-├── .gitignore                   # qué no se versiona: bundles, .env, slice.yml, vault
 ├── bench/                       # campañas de medición R1/R2/R4 contra el slice y sus resultados
 │
 ├── contracts/                   # las promesas formales entre servicios, validables por máquina
@@ -117,8 +114,10 @@ campus-sdn/
 │   │   ├── 04-autenticacion-y-autorizacion.md # los tres reinos reales, TOTP en dos pasos, sesión y flujos
 │   │   ├── 05-corte-nativo-y-r4.md            # corte nativo del slice anterior (registro)
 │   │   ├── 06-validacion-de-la-entrega.md     # los 20 criterios de evaluación
-│   │   ├── 07-guia-general-de-pruebas.md      # proceso completo: local, slice, motor y evidencias
-│   │   └── 08-motor-de-reglas.md              # sync, DSL, reglas, elevaciones y decisiones
+│   │   ├── 07-campanas-en-el-slice.md         # campañas R1/R2/R4 y resultados crudos
+│   │   ├── 08-demostracion-en-vivo.md         # guion de la demostración en vivo
+│   │   ├── 09-guia-general-de-pruebas.md      # proceso completo: local, slice, motor y evidencias
+│   │   └── 10-motor-de-reglas.md              # sync, DSL, reglas, elevaciones y decisiones
 │   └── runbooks/                # procedimientos operativos; se llenan al operar
 │       ├── 01-despliegue-del-slice.md            # el día-D, de las VMs entregadas al entorno verificado
 │       ├── 03-verificacion-del-plano-de-control.md  # clúster ONOS/Atomix, apps, switches y failover: verificable hoy
@@ -181,7 +180,7 @@ Y una tabla de respuesta rápida para ubicarse sin leer todo:
 | Cómo llega todo esto a las 14 VMs del slice | [`deploy/`](../deploy/) |
 | Dónde vivirá el código de cada servicio | [`services/`](../services/) |
 | Cómo se demuestra que algo funciona | [`tests/`](../tests/) |
-| Cómo se prueba en el slice actual, en orden y con evidencia | [`docs/pruebas/07-guia-general-de-pruebas.md`](pruebas/07-guia-general-de-pruebas.md) |
+| Cómo se prueba en el slice actual, en orden y con evidencia | [`docs/pruebas/09-guia-general-de-pruebas.md`](pruebas/09-guia-general-de-pruebas.md) |
 | Cómo está montada la alta disponibilidad (ONOS/Atomix, HAProxy/keepalived) | [`docs/04-alta-disponibilidad.md`](04-alta-disponibilidad.md) |
 | Por qué falló el clúster ONOS el 2026-11-18 y cómo se recuperó | [`docs/06-auditoria-cluster-onos.md`](06-auditoria-cluster-onos.md) |
 | Qué está desplegado, qué falta y cómo se valida | [`docs/05-secuencia-y-validacion.md`](05-secuencia-y-validacion.md) |
@@ -281,9 +280,9 @@ Y una tabla de respuesta rápida para ubicarse sin leer todo:
 
 | Carpeta | Pregunta que responde | Qué hay hoy |
 |---|---|---|
-| [contract/](../tests/contract/) | ¿Cada pieza cumple su promesa? | 126 pruebas: eventos y envoltura, política y su sincronía, acciones, autorización, idioma, imágenes y perfiles |
-| [integration/](../tests/integration/) | ¿Las piezas funcionan juntas? | 232 pruebas: IAM, portal, consola, políticas, directorio, reglas, elevaciones, entitlements, CLI, adaptador, detección, incidentes, monitor, registry, auditoría y árbol SDN |
-| [unit/](../tests/unit/) | ¿Las funciones y el motor cumplen su contrato? | 61 pruebas + 1 skip: almacén/migraciones, DSL, evaluador y motor |
+| [contract/](../tests/contract/) | ¿Cada pieza cumple su promesa? | 156 pruebas: eventos y envoltura, política y su sincronía, acciones, autorización, idioma, imágenes y perfiles |
+| [integration/](../tests/integration/) | ¿Las piezas funcionan juntas? | 239 pruebas: IAM, portal, consola, políticas, directorio, reglas, elevaciones, entitlements, CLI, adaptador, detección, incidentes, monitor, registry, auditoría y árbol SDN |
+| [unit/](../tests/unit/) | ¿Las funciones y el motor cumplen su contrato? | 123 pruebas + 1 skip: almacén/migraciones, DSL, evaluador, motor e IP7 R1/R2/R4 |
 | [e2e/](../tests/e2e/) | ¿El sistema cumple su propósito? | (pendiente) el flujo completo de un incidente en el slice |
 
 **Por qué existe:** porque las campañas de la etapa 3 (R4, permisos, resiliencia) necesitan evidencia reproducible, no demostraciones manuales.
@@ -301,7 +300,7 @@ Y una tabla de respuesta rápida para ubicarse sin leer todo:
 | [adr/](adr/) | Decisiones de código que no se deducen del código (se llenan al decidir) |
 | [runbooks/](runbooks/) | Procedimientos operativos paso a paso: [01-despliegue-del-slice.md](runbooks/01-despliegue-del-slice.md) — el día-D; [03-verificacion-del-plano-de-control.md](runbooks/03-verificacion-del-plano-de-control.md) — controlador y switches; [04-perfil-base.md](runbooks/04-perfil-base.md) — esqueleto BASE; [05-r1-control-de-acceso.md](runbooks/05-r1-control-de-acceso.md) — R1 y la matriz de permisos (el 02 es el registro del slice anterior) |
 
-El corpus de arquitectura **no** está aquí: vive en [`../../docs/phases/`](../../docs/phases/) y se enlaza, no se copia. Los nombres de estos archivos sí están en español y numerados por orden de lectura — es la excepción deliberada a la regla de idioma, documentada en [`../CLAUDE.md`](../CLAUDE.md).
+El corpus de arquitectura **no** está aquí: vive en [`../../docs/phases/`](../../docs/phases/) y se enlaza, no se copia. Los nombres de estos archivos sí están en español y numerados por orden de lectura — es la excepción deliberada a la regla de idioma.
 
 ## 6. Los hilos: cómo se conecta todo
 
@@ -387,7 +386,7 @@ Cada nivel responde a una pregunta distinta y se apoya en el anterior; juntos so
 
 ## 7. Reglas de convivencia
 
-Las reglas completas están en [`../CLAUDE.md`](../CLAUDE.md); aquí el resumen:
+Las reglas de convivencia, en resumen:
 
 - **Idioma:** carpetas, archivos e identificadores de código en inglés; documentación, comentarios y mensajes en español; `docs/` en español y numerado.
 - **Toda tarea se ejecuta por `make`**; no hay pasos manuales fuera del Makefile y de Ansible.
@@ -399,8 +398,7 @@ Las reglas completas están en [`../CLAUDE.md`](../CLAUDE.md); aquí el resumen:
 
 | Documento | Relación |
 |---|---|
-| [`../README.md`](../README.md) | Puerta de entrada y reglas |
-| [`../CLAUDE.md`](../CLAUDE.md) | Reglas de implementación y documentación |
+| [`../../README.md`](../../README.md) | Puerta de entrada: réplica, pruebas y demostración |
 | [`02-estado.md`](02-estado.md) | Qué está avanzado y qué pendiente, con fechas |
 | [`03-formatos.md`](03-formatos.md) | Cómo leer YAML, JSON, OpenAPI y Compose |
 | [`../../plan/implementation/09_plan_de_construccion.md`](../../plan/implementation/09_plan_de_construccion.md) | El plan que ordena la construcción de todo lo anterior |

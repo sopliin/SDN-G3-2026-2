@@ -6,7 +6,7 @@
 
 ---
 
-La ruta completa: lo desplegado, lo que falta y cómo se valida cada hito. El procedimiento paso a paso vive en el runbook [`01-despliegue-del-slice.md`](runbooks/01-despliegue-del-slice.md); la guía que ordena todas las pruebas está en [`pruebas/07-guia-general-de-pruebas.md`](pruebas/07-guia-general-de-pruebas.md); este documento es el mapa de la secuencia, no repite los comandos.
+La ruta completa: lo desplegado, lo que falta y cómo se valida cada hito. El procedimiento paso a paso vive en el runbook [`01-despliegue-del-slice.md`](runbooks/01-despliegue-del-slice.md); la guía que ordena todas las pruebas está en [`pruebas/09-guia-general-de-pruebas.md`](pruebas/09-guia-general-de-pruebas.md); este documento es el mapa de la secuencia, no repite los comandos.
 
 ## 1. Lo desplegado (2026-11-13)
 

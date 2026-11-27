@@ -1238,7 +1238,7 @@ git commit -m "feat(tools): CLI policyctl para reglas y elevaciones"
 - Modificar: `docs/phases/A-Modelo_de_dominio/05_acciones.md`, `10_reglas_dinamicas_y_atributos.md`.
 - Modificar: `plan/implementation/10_catalogo_de_acciones_y_permisos.md`, `09_plan_de_construccion.md`, `03_plan_de_pruebas_permisos.md`.
 - Crear: `campus-sdn/docs/runbooks/07-motor-de-reglas.md`.
-- Crear: `campus-sdn/docs/pruebas/08-motor-de-reglas.md`.
+- Crear: `campus-sdn/docs/pruebas/10-motor-de-reglas.md`.
 - Modificar: `campus-sdn/docs/02-estado.md`, `campus-sdn/policy/README.md`, `campus-sdn/CLAUDE.md` si cambia el flujo.
 - Prueba: suite completa y chequeo de enlaces.
 

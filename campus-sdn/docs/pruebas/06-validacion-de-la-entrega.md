@@ -6,7 +6,7 @@
 
 ---
 
-Los veinte criterios de evaluación de la entrega, cada uno con la orden que produce su evidencia y la salida esperada en el slice de catorce VMs. El proceso completo —antes, durante y después de estos criterios— está en la [guía general de pruebas](07-guia-general-de-pruebas.md). Todo se ejecuta desde la laptop contra el gateway `10.20.12.185`; los objetivos `make` se ejecutan en `campus-sdn/`. Las órdenes con `sudo` por SSH llevan `-t` para que sudo pueda pedir la clave, que no se documenta. Las cifras de referencia están en [`00-inventario-del-slice-actual.md`](00-inventario-del-slice-actual.md) y los procedimientos completos, en los runbooks [`01`](../runbooks/01-despliegue-del-slice.md), [`03`](../runbooks/03-verificacion-del-plano-de-control.md) y [`04`](../runbooks/04-perfil-base.md).
+Los veinte criterios de evaluación de la entrega, cada uno con la orden que produce su evidencia y la salida esperada en el slice de catorce VMs. El proceso completo —antes, durante y después de estos criterios— está en la [guía general de pruebas](09-guia-general-de-pruebas.md). Todo se ejecuta desde la laptop contra el gateway `10.20.12.185`; los objetivos `make` se ejecutan en `campus-sdn/`. Las órdenes con `sudo` por SSH llevan `-t` para que sudo pueda pedir la clave, que no se documenta. Las cifras de referencia están en [`00-inventario-del-slice-actual.md`](00-inventario-del-slice-actual.md) y los procedimientos completos, en los runbooks [`01`](../runbooks/01-despliegue-del-slice.md), [`03`](../runbooks/03-verificacion-del-plano-de-control.md) y [`04`](../runbooks/04-perfil-base.md).
 
 **Acceso.** srv1–srv3 por 5811–5813, sw1–sw6 por 5821–5826, h1–h4 por 5801–5804 y el gateway por 22; usuario `ubuntu`.
 
@@ -298,7 +298,7 @@ ssh -t -p 5823 ubuntu@10.20.12.185 \
 ## 6. Anexo — Motor de reglas
 
 El motor se prueba con la suite local y con el procedimiento
-[`08-motor-de-reglas.md`](08-motor-de-reglas.md). Para la entrega, añadir
+[`10-motor-de-reglas.md`](10-motor-de-reglas.md). Para la entrega, añadir
 a la evidencia:
 
 ```bash
@@ -309,7 +309,7 @@ cd campus-sdn && ./.venv/bin/pytest tests -q
 ./.venv/bin/python tools/policyctl.py decisions list --limit 20
 ```
 
-**Esperado:** 419 passed, 1 skipped; `R-PC-SDN` en la lista; el snapshot de
+**Esperado:** 518 passed, 1 skipped; `R-PC-SDN` en la lista; el snapshot de
 `USR-0056` con ciclo 8 y SDN; el preview con `USR-0056` en la muestra; la
 decisión de la regla y, tras una elevación aprobada, la concesión con TTL.
 La prueba de red del segmento restringido queda pendiente (§6.5 de la guía).
