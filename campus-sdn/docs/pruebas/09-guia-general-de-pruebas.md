@@ -95,7 +95,7 @@ La suite completa:
 ```bash
 cd campus-sdn
 ./.venv/bin/pytest tests -q
-# Esperado 2026-11-27: 519 passed, 1 skipped
+# Esperado 2026-11-27: 520 passed, 1 skipped
 ```
 
 El `skip` es `test_postgres_store_roundtrip`: el venv local no tiene
@@ -111,7 +111,7 @@ El `skip` es `test_postgres_store_roundtrip`: el venv local no tiene
 
 Cubre la política (`permissions.yaml` y su gemelo), las acciones
 (`actions.yaml`), la autorización (`authz`), los eventos, el idioma, las
-imágenes y la sincronía de perfiles. **Esperado: 156 passed.**
+imágenes y la sincronía de perfiles. **Esperado: 157 passed.**
 
 ### 5.2 Unidad
 

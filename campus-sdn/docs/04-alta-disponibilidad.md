@@ -126,11 +126,12 @@ Probado el 2026-11-27 con la maestría concentrada en srv2:
    switches para alinear el rol OpenFlow con la nueva maestría.
 4. Con srv2 caído, h1 hizo login académico, recibió regla 200 y alcanzó
    h4; h3 alcanzó el portal. El plano de datos sobrevivió.
-5. Se arrancó ONOS en srv2 y se devolvieron las maestras a srv2 para
-   recuperar la configuración estable de `proxyarp`; se reinstaló el
-   esqueleto y se repitió la prueba de portal.
+5. Se arrancó ONOS en srv2; tras los reinicios y el reconciliador, la
+   maestría final quedó en **srv3** (la prueba de caída se hizo cuando el
+   maestro era srv2; el mecanismo es el mismo). Se reinstaló el esqueleto
+   y se repitió la prueba de portal.
 
-**Límite:** la maestría quedó activo-pasiva en srv2. Repartirla entre
+**Límite:** la maestría quedó activo-pasiva en srv3. Repartirla entre
 srv1/srv2/srv3 hizo que `proxyarp` dejara de responder en algunos
 caminos; por eso no se deja balanceada hasta corregir ese extremo (CP-2
 del plan 13). El reconciliador es obligatorio tras cualquier cambio de

@@ -3,7 +3,7 @@
 **Alcance:** comunidad universitaria; operadores e invitados fuera.
 **Base:** `bd_politicas` (SRV-2), réplica en SRV-3.
 **Suite:** `cd campus-sdn && ./.venv/bin/pytest tests -q`
-**Resultado:** **519 passed, 1 skipped** (la prueba real de PostgreSQL se
+**Resultado:** **520 passed, 1 skipped** (la prueba real de PostgreSQL se
 salta en el venv sin `psycopg`; se ejecuta en el despliegue).
 **Proceso completo:** [guía general de pruebas](09-guia-general-de-pruebas.md).
 **Operación:** [runbook 07](../runbooks/07-motor-de-reglas.md).

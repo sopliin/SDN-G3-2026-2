@@ -281,7 +281,7 @@ Y una tabla de respuesta rápida para ubicarse sin leer todo:
 
 | Carpeta | Pregunta que responde | Qué hay hoy |
 |---|---|---|
-| [contract/](../tests/contract/) | ¿Cada pieza cumple su promesa? | 156 pruebas: eventos y envoltura, política y su sincronía, acciones, autorización, idioma, imágenes y perfiles |
+| [contract/](../tests/contract/) | ¿Cada pieza cumple su promesa? | 157 pruebas: eventos y envoltura, política y su sincronía, acciones, autorización, idioma, imágenes y perfiles |
 | [integration/](../tests/integration/) | ¿Las piezas funcionan juntas? | 239 pruebas: IAM, portal, consola, políticas, directorio, reglas, elevaciones, entitlements, CLI, adaptador, detección, incidentes, monitor, registry, auditoría y árbol SDN |
 | [unit/](../tests/unit/) | ¿Las funciones y el motor cumplen su contrato? | 124 pruebas + 1 skip: almacén/migraciones, DSL, evaluador, motor e IP7 R1/R2/R4 |
 | [e2e/](../tests/e2e/) | ¿El sistema cumple su propósito? | (pendiente) el flujo completo de un incidente en el slice |
