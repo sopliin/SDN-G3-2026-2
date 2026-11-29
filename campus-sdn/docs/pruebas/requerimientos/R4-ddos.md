@@ -5,6 +5,8 @@ intranet.
 **Casos:** R4-DET, R4-MIT, R4-ATTR, R4-TTL, R4-DB. Se ejecutan al final,
 con sesiones académicas vivas en h1/h2 y h4 como víctima.
 
+Estado: pendiente de verificación
+
 ---
 
 ## 1. Escenario y precondiciones

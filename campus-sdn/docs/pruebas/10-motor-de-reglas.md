@@ -75,8 +75,9 @@ ANSIBLE_BECOME_PASS='<clave>' make ldap-user \
 ### 3.2 Secuencia
 
 1. **Salud del servicio:** `curl -s http://10.0.0.12:8006/health` y
-   `http://10.0.0.13:8006/health` → 200. El 8006 no está detrás de la VIP;
-   se usa la IP de datos de cada servidor.
+   `http://10.0.0.13:8006/health` → 200. El 8006 se publica por la VIP y por
+   la IP de datos de cada servidor; usa `10.0.0.12`/`10.0.0.13` para forzar
+   una instancia concreta.
 2. **Directorio:** `policyctl directory show USR-0056` → `cycle=8`,
    `courses=[SDN]`, dispositivo PC1 en V/3.
 3. **Preview:** `policyctl rules preview regla.dsl` → `USR-0056` en la

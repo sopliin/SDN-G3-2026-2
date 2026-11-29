@@ -13,15 +13,15 @@ Guion para demostrar ante el jurado que los requerimientos funcionan en el slice
 | Comprobación | Orden (desde `campus-sdn/`) | Esperado |
 |---|---|---|
 | Acceso a las 14 VMs | `make slice-check` | `ssh=ok sudo=ok` en las 14 |
-| Clúster ONOS con los seis switches | `ssh -p 5811 ubuntu@10.20.12.185 'curl -s -u karaf:karaf http://127.0.0.1:8181/onos/v1/devices' \| grep -o '"available":true' \| wc -l` | `6` |
+| Clúster ONOS con los seis switches | `ssh -p 5011 ubuntu@10.20.12.185 'curl -s -u karaf:karaf http://127.0.0.1:8181/onos/v1/devices' \| grep -o '"available":true' \| wc -l` | `6` |
 | Esqueleto BASE instalado | `make skeleton` (idempotente) | reglas 150/100/10 en cada switch |
-| ONOS conoce a los equipos | `ssh -t -p 580N ubuntu@10.20.12.185 'sudo arping -c 2 -I ens4 10.0.0.1'` en h1–h4 | los cuatro en `/onos/v1/hosts` |
-| Portal accesible desde h1 | `ssh -p 5801 ubuntu@10.20.12.185 'curl -s -o /dev/null -w "%{http_code}\n" http://10.0.0.10:8080/'` | `200` (si no: §6) |
+| ONOS conoce a los equipos | `ssh -t -p 500N ubuntu@10.20.12.185 'sudo arping -c 2 -I ens4 10.0.0.1'` en h1–h4 | los cuatro en `/onos/v1/hosts` |
+| Portal accesible desde h1 | `ssh -p 5001 ubuntu@10.20.12.185 'curl -s -o /dev/null -w "%{http_code}\n" http://10.0.0.10:8080/'` | `200` (si no: §6) |
 | Operador de pruebas con su secreto TOTP | `bench/slice.env` (`SLICE_ADMIN_*`) o una app autenticadora con la URI `otpauth://` del alta | código de 6 dígitos |
 | Para R4: cadena en una instancia y TTL 60 s | `make r4-campaign-on` | monitor, detección y políticas recreados en srv2 |
 | Versión desplegada con cuarentena (R1 paso 6) y liberación registrada (R4 paso 11) | `make build`, `make deploy TAGS=identity` y `make deploy TAGS=platform` desde el equipo que tiene `slice.yml` y los `.env` | cinco claves malas de `USR-0005` bloquean también la correcta |
 
-Cuentas: comunidad `USR-0001`…`USR-0006` con clave `user_000N` (semilla del IdP); operador `ADM-BENCH` (`network_admin`). Puestos: PC1/PC2 = h1/h2 (académicos), PC3/PC4 = h3/h4 (operadores).
+Cuentas: comunidad `USR-0001`…`USR-0006` con clave `user_000N` (semilla del IdP); operador `ADM-BENCH` (`network_admin`). Puestos: PC1/PC2 = h1/h2 (académicos), PC3/PC4 = h3/h4 (operadores). Si el `bench/slice.env` local define otro operador (por ejemplo, `ADM-LAB`), usa ese en los pasos 8, R2 y R4 con su TOTP correspondiente.
 
 ## 2. Pantallas
 
@@ -29,13 +29,13 @@ El portal liga la sesión a la IP de origen, así que el navegador de la laptop 
 
 | Ventana | Orden | Qué muestra |
 |---|---|---|
-| T1 · túnel PC1 | `ssh -N -L 8081:10.0.0.10:8080 -p 5801 ubuntu@10.20.12.185` | navegador → `http://localhost:8081` = portal visto por h1 |
-| T2 · túnel PC3 | `ssh -N -L 8083:10.0.0.10:8080 -L 8088:10.0.0.10:8008 -p 5803 ubuntu@10.20.12.185` | `http://localhost:8083` portal y `http://localhost:8088` consola, vistos por h3 |
+| T1 · túnel PC1 | `ssh -N -L 8081:10.0.0.10:8080 -p 5001 ubuntu@10.20.12.185` | navegador → `http://localhost:8081` = portal visto por h1 |
+| T2 · túnel PC3 | `ssh -N -L 8083:10.0.0.10:8080 -L 8088:10.0.0.10:8008 -p 5003 ubuntu@10.20.12.185` | `http://localhost:8083` portal y `http://localhost:8088` consola, vistos por h3 |
 | T3 · túnel ONOS | `ssh -N -L 8181:192.168.0.11:8181 ubuntu@10.20.12.185` | `http://localhost:8181/onos/ui` (karaf/karaf): topología, hosts y flujos |
-| T4 · reglas SW3 | `ssh -t -p 5823 ubuntu@10.20.12.185 'sudo watch -n1 "ovs-ofctl -O OpenFlow13 dump-flows br0 \| grep -E \\"priority=(200\|210\|1000)\\" \| sed -E \\"s/cookie=[^,]*, \|duration=[^,]*, //g\\""'` | reglas de sesión (200), denegación (210) y mitigación (1000) del switch de h1/h2 |
-| T5 · reglas SW6 | lo mismo con `-p 5826` | reglas del switch de h3/h4 |
-| T6 · h1 | `ssh -t -p 5801 ubuntu@10.20.12.185` | pruebas de alcance y ataque |
-| T7 · h2 / h4 | `ssh -t -p 5802 …` y `ssh -t -p 5804 …` | cliente legítimo y víctima en R4 |
+| T4 · reglas SW3 | `ssh -t -p 5023 ubuntu@10.20.12.185 'sudo watch -n1 "ovs-ofctl -O OpenFlow13 dump-flows br0 \| grep -E \\"priority=(200\|210\|1000)\\" \| sed -E \\"s/cookie=[^,]*, \|duration=[^,]*, //g\\""'` | reglas de sesión (200), denegación (210) y mitigación (1000) del switch de h1/h2 |
+| T5 · reglas SW6 | lo mismo con `-p 5026` | reglas del switch de h3/h4 |
+| T6 · h1 | `ssh -t -p 5001 ubuntu@10.20.12.185` | pruebas de alcance y ataque |
+| T7 · h2 / h4 | `ssh -t -p 5002 …` y `ssh -t -p 5004 …` | cliente legítimo y víctima en R4 |
 
 ## 3. R1 — acceso a la red según rol
 
@@ -72,7 +72,7 @@ Escenario: un académico autenticado (h1) inunda el servidor web de la intranet 
 | # | Acción | Qué se ve | Criterio |
 |---|---|---|---|
 | 1 | T7 (h4): `sudo python3 -m http.server 80` y, en otra pestaña, el contador: `p=$(cat /sys/class/net/ens4/statistics/rx_packets); while sleep 1; do c=$(cat /sys/class/net/ens4/statistics/rx_packets); echo "$((c-p)) pps"; p=$c; done` | tasa en reposo (decenas de pps) | línea base |
-| 2 | Login por el portal de h1 y h2 (túneles T1 y uno análogo por `-p 5802`), o desde cada host: `curl -s -X POST http://10.0.0.10:8080/login -H 'Content-Type: application/json' -d '{"population":"university","username":"USR-0002","password":"user_0002"}'` | reglas 200 de h1 y h2 en T4 | atacante y cliente con sesión válida |
+| 2 | Login por el portal de h1 y h2 (túneles T1 y uno análogo por `-p 5002`), o desde cada host: `curl -s -X POST http://10.0.0.10:8080/login -H 'Content-Type: application/json' -d '{"population":"university","username":"USR-0002","password":"user_0002"}'` | reglas 200 de h1 y h2 en T4 | atacante y cliente con sesión válida |
 | 3 | T7 (h2): `ping -i 0.2 10.0.0.104` (dejarlo corriendo) | RTT estable, 0 % de pérdida | servicio legítimo antes del ataque |
 | 4 | Consola T2 con el token de ADM-BENCH → *Consultar alertas* | sin alertas | sin falsos positivos en reposo |
 | 5 | T6 (h1): `sudo hping3 --flood --udp -p 9999 -d 64 10.0.0.104` | el contador de h4 sube a miles de pps | inicio del ataque |

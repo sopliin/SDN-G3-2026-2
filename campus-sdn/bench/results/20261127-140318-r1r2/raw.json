@@ -1,0 +1,125 @@
+{
+ "latency": {
+  "verify_ms": {
+   "n": 200,
+   "mean": 207.89,
+   "p50": 205.84,
+   "p95": 227.37,
+   "p99": 416.52,
+   "min": 160.02,
+   "max": 417.9
+  },
+  "errors": 0,
+  "login_to_dataplane": [
+   {
+    "login_ms": 1686.3,
+    "network": "applied",
+    "replies_before_login": 0,
+    "request_to_first_reply_ms": 1674.1
+   },
+   {
+    "login_ms": 570.4,
+    "network": "applied",
+    "replies_before_login": 0,
+    "request_to_first_reply_ms": 574.9
+   },
+   {
+    "login_ms": 578.6,
+    "network": "applied",
+    "replies_before_login": 0,
+    "request_to_first_reply_ms": 563.8
+   },
+   {
+    "login_ms": 544.9,
+    "network": "applied",
+    "replies_before_login": 0,
+    "request_to_first_reply_ms": 537.2
+   },
+   {
+    "login_ms": 558.4,
+    "network": "applied",
+    "replies_before_login": 0,
+    "request_to_first_reply_ms": 5368.1
+   },
+   {
+    "login_ms": 556.7,
+    "network": "applied",
+    "replies_before_login": 0,
+    "request_to_first_reply_ms": 541.9
+   },
+   {
+    "login_ms": 570.1,
+    "network": "applied",
+    "replies_before_login": 0,
+    "request_to_first_reply_ms": 560.7
+   },
+   {
+    "login_ms": 595.4,
+    "network": "applied",
+    "replies_before_login": 0,
+    "request_to_first_reply_ms": 593.8
+   },
+   {
+    "login_ms": 605.7,
+    "network": "applied",
+    "replies_before_login": 0,
+    "request_to_first_reply_ms": 600.8
+   },
+   {
+    "login_ms": 552.1,
+    "network": "applied",
+    "replies_before_login": 0,
+    "request_to_first_reply_ms": 543.5
+   }
+  ],
+  "login_to_dataplane_ms": {
+   "n": 10,
+   "mean": 1155.88,
+   "p50": 574.9,
+   "p95": 5368.1,
+   "p99": 5368.1,
+   "min": 537.2,
+   "max": 5368.1
+  },
+  "portal_login_ms": {
+   "n": 10,
+   "mean": 681.86,
+   "p50": 570.4,
+   "p95": 1686.3,
+   "p99": 1686.3,
+   "min": 544.9,
+   "max": 1686.3
+  },
+  "operator_two_step": {
+   "ok": 10,
+   "of": 10,
+   "credentials_ms": {
+    "n": 10,
+    "mean": 858.75,
+    "p50": 852.73,
+    "p95": 916.38,
+    "p99": 916.38,
+    "min": 810.74,
+    "max": 916.38
+   },
+   "totp_ms": {
+    "n": 10,
+    "mean": 1167.84,
+    "p50": 1046.21,
+    "p95": 1972.35,
+    "p99": 1972.35,
+    "min": 984.6,
+    "max": 1972.35
+   },
+   "total_ms": {
+    "n": 10,
+    "mean": 2026.59,
+    "p50": 1937.57,
+    "p95": 2783.09,
+    "p99": 2783.09,
+    "min": 1823.79,
+    "max": 2783.09
+   }
+  }
+ }
+}

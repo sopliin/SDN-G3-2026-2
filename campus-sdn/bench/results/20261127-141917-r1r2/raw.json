@@ -1,0 +1,156 @@
+{
+ "block": {
+  "identity": {
+   "contraseña incorrecta": {
+    "host": "h1",
+    "attempts": 40,
+    "codes": [
+     401
+    ],
+    "rejected": 40
+   },
+   "usuario inexistente": {
+    "host": "h1",
+    "attempts": 20,
+    "codes": [
+     401
+    ],
+    "rejected": 20
+   },
+   "contraseña vacía": {
+    "host": "h1",
+    "attempts": 10,
+    "codes": [
+     401
+    ],
+    "rejected": 10
+   },
+   "invitado inexistente": {
+    "host": "h1",
+    "attempts": 10,
+    "codes": [
+     401
+    ],
+    "rejected": 10
+   },
+   "operador inexistente": {
+    "host": "h3",
+    "attempts": 10,
+    "codes": [
+     401
+    ],
+    "rejected": 10
+   },
+   "operador contraseña incorrecta": {
+    "host": "h3",
+    "attempts": 2,
+    "codes": [
+     401
+    ],
+    "rejected": 2
+   },
+   "operador TOTP incorrecto": {
+    "host": "h3",
+    "attempts": 2,
+    "codes": [
+     401
+    ],
+    "rejected": 2
+   },
+   "operador sin TOTP (solo 1er paso)": {
+    "host": "h3",
+    "attempts": 10,
+    "codes": [
+     200
+    ],
+    "rejected": 10
+   }
+  },
+  "identity_block_rate": 100.0,
+  "context": {
+   "académico en PC3 (puesto de operadores)": {
+    "host": "h3",
+    "attempts": 10,
+    "codes": [
+     403
+    ],
+    "rejected": 10
+   },
+   "operador en PC1 (puesto académico)": {
+    "host": "h1",
+    "attempts": 10,
+    "codes": [
+     403
+    ],
+    "rejected": 10
+   },
+   "operador por la API del IAM desde PC1 (sin puesto)": {
+    "host": "h1",
+    "attempts": 1,
+    "codes": [
+     200
+    ],
+    "rejected": 0
+   }
+  },
+  "stolen_session": {
+   "status_from_h2": 401,
+   "h1_rules_after": 1
+  },
+  "dataplane": {
+   "h2→h1 icmp": {
+    "sent": 200,
+    "delivered": 0
+   },
+   "h2→h1 tcp-syn": {
+    "sent": 200,
+    "delivered": 0
+   },
+   "h2→h1 udp": {
+    "sent": 200,
+    "delivered": 0
+   },
+   "h2→h3 icmp": {
+    "sent": 200,
+    "delivered": 0
+   },
+   "h2→h3 tcp-syn": {
+    "sent": 200,
+    "delivered": 0
+   },
+   "h2→h3 udp": {
+    "sent": 200,
+    "delivered": 0
+   },
+   "h2→h4 icmp": {
+    "sent": 200,
+    "delivered": 0
+   },
+   "h2→h4 tcp-syn": {
+    "sent": 200,
+    "delivered": 0
+   },
+   "h2→h4 udp": {
+    "sent": 200,
+    "delivered": 0
+   },
+   "h2→bus 10.0.0.11:5672": {
+    "sent": 20,
+    "delivered": 0
+   },
+   "h2→PostgreSQL 10.0.0.12:5432": {
+    "sent": 20,
+    "delivered": 0
+   },
+   "h2→ONOS 10.0.0.11:8181": {
+    "sent": 20,
+    "delivered": 0
+   }
+  },
+  "dataplane_block_rate": 100.0,
+  "control_portal_before_login": {
+   "sent": 20,
+   "connected": 20
+  }
+ }
+}

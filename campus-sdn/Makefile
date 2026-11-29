@@ -151,12 +151,12 @@ ldap-passwd: ## Cambia la contraseña de una cuenta de comunidad (LDAP_USER, LDA
 	  deploy/ansible/playbooks/ldap_passwd.yml
 
 operator: ## Crea un operador por la API del IAM (OPERATOR_*, SESSION o bootstrap)
-	ssh -p 5812 ubuntu@10.20.12.185 "curl -s -X POST http://10.0.0.12:8001/operators \
+	ssh -p 5012 ubuntu@10.20.12.185 "curl -s -X POST http://10.0.0.12:8001/operators \
 	  -H 'Content-Type: application/json' \
 	  -d '{\"username\":\"$(OPERATOR_USER)\",\"password\":\"$(OPERATOR_PASS)\",\"role\":\"$(OPERATOR_ROLE)\",\"session\":\"$(SESSION)\",\"bootstrap_token\":\"$(BOOTSTRAP_TOKEN)\"}'"
 
 operator-list: ## Lista los operadores (SESSION de un operador con P24)
-	ssh -p 5812 ubuntu@10.20.12.185 "curl -s 'http://10.0.0.12:8001/operators?session=$(SESSION)'"
+	ssh -p 5012 ubuntu@10.20.12.185 "curl -s 'http://10.0.0.12:8001/operators?session=$(SESSION)'"
 
 # --- Corte nativo (DEL SLICE ANTERIOR, 10.20.11.x: en desuso desde el
 # --- slice de 14 VMs, que corre todo en contenedores con disco 20 GB).

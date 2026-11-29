@@ -103,6 +103,7 @@ campus-sdn/
 │   ├── 04-alta-disponibilidad.md  # clúster ONOS/Atomix y activo-activo HAProxy/keepalived: cómo se comportan
 │   ├── 05-secuencia-y-validacion.md  # lo desplegado, lo pendiente y cómo se valida cada hito
 │   ├── 06-auditoria-cluster-onos.md  # incidente 2026-11-18 y recuperación 2026-11-19 del clúster
+│   ├── 07-mapa-de-servicios-y-puertos.md  # dónde corre cada servicio y en qué IP/puerto se publica
 │   ├── adr/                     # decisiones de código; se llena al decidir
 │   ├── mediciones/              # cifras medidas: recursos, latencias, llenado (se llena al medir)
 │   │   └── 01-consumo-de-recursos.md       # CPU/RAM/disco por servicio, módulo, controlador y switch
@@ -118,6 +119,8 @@ campus-sdn/
 │   │   ├── 08-demostracion-en-vivo.md         # guion de la demostración en vivo
 │   │   ├── 09-guia-general-de-pruebas.md      # proceso completo: local, slice, motor y evidencias
 │   │   ├── 10-motor-de-reglas.md              # sync, DSL, reglas, elevaciones y decisiones
+│   │   ├── 11-r4-guia-demostracion-lab7.md    # guía R4: contexto, guion de 10 min y preguntas
+│   │   ├── runbook-r4.md                      # comandos R4 para copiar/pegar (sin guion)
 │   │   └── requerimientos/                    # R1, R2 y R4: pruebas manuales una por una
 │   └── runbooks/                # procedimientos operativos; se llenan al operar
 │       ├── 01-despliegue-del-slice.md            # el día-D, de las VMs entregadas al entorno verificado
@@ -182,6 +185,9 @@ Y una tabla de respuesta rápida para ubicarse sin leer todo:
 | Dónde vivirá el código de cada servicio | [`services/`](../services/) |
 | Cómo se demuestra que algo funciona | [`tests/`](../tests/) |
 | Cómo se prueba en el slice actual, en orden y con evidencia | [`docs/pruebas/09-guia-general-de-pruebas.md`](pruebas/09-guia-general-de-pruebas.md) |
+| Guion R4 de 10 minutos para la demo del LAB7 | [`docs/pruebas/11-r4-guia-demostracion-lab7.md`](pruebas/11-r4-guia-demostracion-lab7.md) |
+| Runbook R4 de comandos para copiar/pegar (sin guion) | [`docs/pruebas/runbook-r4.md`](pruebas/runbook-r4.md) |
+| Dónde corre cada servicio y en qué IP/puerto se publica | [`docs/07-mapa-de-servicios-y-puertos.md`](07-mapa-de-servicios-y-puertos.md) |
 | Cómo está montada la alta disponibilidad (ONOS/Atomix, HAProxy/keepalived) | [`docs/04-alta-disponibilidad.md`](04-alta-disponibilidad.md) |
 | Por qué falló el clúster ONOS el 2026-11-18 y cómo se recuperó | [`docs/06-auditoria-cluster-onos.md`](06-auditoria-cluster-onos.md) |
 | Qué está desplegado, qué falta y cómo se valida | [`docs/05-secuencia-y-validacion.md`](05-secuencia-y-validacion.md) |
@@ -298,6 +304,7 @@ Y una tabla de respuesta rápida para ubicarse sin leer todo:
 | [04-alta-disponibilidad.md](04-alta-disponibilidad.md) | Cómo está montada y se comporta la alta disponibilidad: clúster ONOS sobre Atomix y activo-activo HAProxy/keepalived con la VIP 10.0.0.10; declara la etapa 2 (datos replicados) sin desplegar |
 | [05-secuencia-y-validacion.md](05-secuencia-y-validacion.md) | La ruta completa: lo desplegado, lo pendiente (red de datos, `ens6`, etapa 2) y el criterio de validación de cada hito |
 | [06-auditoria-cluster-onos.md](06-auditoria-cluster-onos.md) | Evidencia, causa y recuperación del clúster ONOS (incidente 2026-11-18, recuperación 2026-11-19) |
+| [07-mapa-de-servicios-y-puertos.md](07-mapa-de-servicios-y-puertos.md) | Dónde corre cada servicio, en qué IP de datos o VIP escucha y en qué puerto se publica |
 | [adr/](adr/) | Decisiones de código que no se deducen del código (se llenan al decidir) |
 | [runbooks/](runbooks/) | Procedimientos operativos paso a paso: [01-despliegue-del-slice.md](runbooks/01-despliegue-del-slice.md) — el día-D; [03-verificacion-del-plano-de-control.md](runbooks/03-verificacion-del-plano-de-control.md) — controlador y switches; [04-perfil-base.md](runbooks/04-perfil-base.md) — esqueleto BASE; [05-r1-control-de-acceso.md](runbooks/05-r1-control-de-acceso.md) — R1 y la matriz de permisos (el 02 es el registro del slice anterior) |
 
