@@ -48,3 +48,10 @@ campus-sdn/bench/results/*-unit/coverage/
 
 # Documento privado de acceso a servicios (credenciales reales, solo local)
 campus-sdn/docs/privado/
+
+# Material local del líder (informes del LAB7/IP7 y hojas con credenciales); no se versiona
+LAB7/
+IP7/
+
+# Guiones de demostración (uso interno del líder; contienen credenciales del slice)
+DEMOSTRACION/
