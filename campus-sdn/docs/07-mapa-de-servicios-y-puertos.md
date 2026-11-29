@@ -148,8 +148,16 @@ ssh -N -L 15672:127.0.0.1:15672 -p 5011 ubuntu@10.20.12.185
 
 # Grafana en srv2
 ssh -N -L 3000:127.0.0.1:3000 -p 5012 ubuntu@10.20.12.185
-# Navegador: http://localhost:3000
+# Navegador: http://localhost:3000  (usuario admin; contraseña GRAFANA_ADMIN_PASSWORD)
+
+# Redis en srv1 (solo loopback: se consulta dentro del contenedor)
+ssh -p 5011 ubuntu@10.20.12.185 \
+  "sudo docker exec redis redis-cli -a '<REDIS_PASSWORD>' --no-auth-warning ping"
+ssh -p 5011 ubuntu@10.20.12.185 \
+  "sudo docker exec redis redis-cli -a '<REDIS_PASSWORD>' --no-auth-warning INFO keyspace"
 ```
+
+Las contraseñas de Redis y Grafana no se versionan: viven en el `.env` de cada servidor (`make env-pull`) y, en la laptop del líder, en `bench/slice.env` (`SLICE_REDIS_PASSWORD`, `SLICE_GRAFANA_PASSWORD`).
 
 ### 5.4 ONOS
 
