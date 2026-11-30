@@ -1,0 +1,4 @@
+index,attackers,kind,nominal_pps,peak_pps,detected,detection_s,decision_ms,apply_ms,effect_s,start_to_mitigated_s,action,severity,attribution_ok,mitigated_at,probe_loss,recovery_after_apply_s
+1,["h1"],"udp-flood","max",74786.24,true,5.913,97.0,211.0,3.535,9.757,"RATE_LIMIT","high",true,["sw3"],"90 packets transmitted, 90 received, 0% packet loss, time 17884ms",71.6
+2,["h2"],"syn-flood","max",118601.88,true,5.274,24.0,602.0,3.136,9.036,"RATE_LIMIT","high",true,["sw3"],"90 packets transmitted, 89 received, 1.11111% packet loss, time 17870ms",73.3
+3,["h1"],"icmp-flood","max",77490.64,true,5.044,17.0,127.0,3.679,8.867,"RATE_LIMIT","high",true,["sw3"],"90 packets transmitted, 90 received, 0% packet loss, time 17875ms",68.9

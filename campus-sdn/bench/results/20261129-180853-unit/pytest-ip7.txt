@@ -1,0 +1,90 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/sopliin/Downloads/sdn_proyecto/campus-sdn/.venv/bin/python3.12
+rootdir: /Users/sopliin/Downloads/sdn_proyecto/campus-sdn
+plugins: cov-7.1.0, anyio-4.16.0
+collecting ... collected 55 items
+
+tests/unit/test_ip7_r1_authentication.py::test_1_1_1_valid_community_user_gets_identifier_and_role PASSED [  1%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_2_valid_operator_two_steps_returns_role PASSED [  3%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_3_invalid_attempts_rejected_with_same_message[bad_password] PASSED [  5%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_3_invalid_attempts_rejected_with_same_message[unknown_user] PASSED [  7%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_3_invalid_attempts_rejected_with_same_message[empty_fields] PASSED [  9%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_3_invalid_attempts_rejected_with_same_message[empty_password] PASSED [ 10%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_3_invalid_attempts_rejected_with_same_message[sql_injection_user] PASSED [ 12%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_3_invalid_attempts_rejected_with_same_message[sql_injection_password] PASSED [ 14%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_3_invalid_attempts_rejected_with_same_message[unknown_operator] PASSED [ 16%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_3_invalid_attempts_rejected_with_same_message[bad_operator_password] PASSED [ 18%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_3_invalid_attempts_rejected_with_same_message[unknown_guest] PASSED [ 20%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_3_invalid_attempts_rejected_with_same_message[unknown_population] PASSED [ 21%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_4_bad_totp_rejected_with_same_message PASSED [ 23%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_5_missing_fields_do_not_crash PASSED [ 25%]
+tests/unit/test_ip7_r1_authentication.py::test_1_1_6_injection_reaches_idp_as_literal PASSED [ 27%]
+tests/unit/test_ip7_r1_authentication.py::test_1_2_1_below_threshold_account_stays_enabled PASSED [ 29%]
+tests/unit/test_ip7_r1_authentication.py::test_1_2_2_threshold_locks_even_the_right_password PASSED [ 30%]
+tests/unit/test_ip7_r1_authentication.py::test_1_2_3_lock_expires_and_window_forgets_old_failures PASSED [ 32%]
+tests/unit/test_ip7_r1_authentication.py::test_1_2_4_unknown_user_is_locked_too PASSED [ 34%]
+tests/unit/test_ip7_r1_authentication.py::test_1_2_5_concurrent_failures_count_once_each PASSED [ 36%]
+tests/unit/test_ip7_r2_authorization.py::test_2_1_1_admin_permitted_on_sdn_console PASSED [ 38%]
+tests/unit/test_ip7_r2_authorization.py::test_2_1_2_teacher_denied_with_reason PASSED [ 40%]
+tests/unit/test_ip7_r2_authorization.py::test_2_1_3_unknown_role_denied_by_default[guest] PASSED [ 41%]
+tests/unit/test_ip7_r2_authorization.py::test_2_1_3_unknown_role_denied_by_default[Invitado] PASSED [ 43%]
+tests/unit/test_ip7_r2_authorization.py::test_2_1_3_unknown_role_denied_by_default[] PASSED [ 45%]
+tests/unit/test_ip7_r2_authorization.py::test_2_1_3_unknown_role_denied_by_default[ADMIN] PASSED [ 47%]
+tests/unit/test_ip7_r2_authorization.py::test_2_1_4_unknown_resource_denied_even_for_wildcard PASSED [ 49%]
+tests/unit/test_ip7_r2_authorization.py::test_2_1_5_unknown_permission_and_partial_assignment PASSED [ 50%]
+tests/unit/test_ip7_r2_authorization.py::test_3_1_1_permit_and_deny_same_resource_deny_prevails PASSED [ 52%]
+tests/unit/test_ip7_r2_authorization.py::test_3_1_2_narrow_deny_inside_broad_permit PASSED [ 54%]
+tests/unit/test_ip7_r2_authorization.py::test_3_1_3_unrestricted_permit_and_duplicates PASSED [ 56%]
+tests/unit/test_ip7_r2_authorization.py::test_3_1_4_invalid_policy_raises_value_error[policy0] PASSED [ 58%]
+tests/unit/test_ip7_r2_authorization.py::test_3_1_4_invalid_policy_raises_value_error[policy1] PASSED [ 60%]
+tests/unit/test_ip7_r2_authorization.py::test_3_1_4_invalid_policy_raises_value_error[policy2] PASSED [ 61%]
+tests/unit/test_ip7_r2_authorization.py::test_3_1_5_apply_profile_installs_drop_without_instructions PASSED [ 63%]
+tests/unit/test_ip7_r2_authorization.py::test_3_1_6_academic_profile_excludes_server_data_ips PASSED [ 65%]
+tests/unit/test_ip7_r4_ddos.py::test_4_1_1_rate_from_two_consecutive_readings PASSED [ 67%]
+tests/unit/test_ip7_r4_ddos.py::test_4_1_2_same_instant_produces_no_sample PASSED [ 69%]
+tests/unit/test_ip7_r4_ddos.py::test_4_1_3_counter_reset_never_negative PASSED [ 70%]
+tests/unit/test_ip7_r4_ddos.py::test_4_1_4_first_reading_and_unknown_port PASSED [ 72%]
+tests/unit/test_ip7_r4_ddos.py::test_4_2_1_identifies_only_sources_above_limit PASSED [ 74%]
+tests/unit/test_ip7_r4_ddos.py::test_4_2_2_distributed_attack_names_every_attacker PASSED [ 76%]
+tests/unit/test_ip7_r4_ddos.py::test_5_1_1_momentary_spike_does_not_alert PASSED [ 78%]
+tests/unit/test_ip7_r4_ddos.py::test_5_1_2_sustained_excess_alerts_once_naming_target PASSED [ 80%]
+tests/unit/test_ip7_r4_ddos.py::test_5_1_3_floor_boundary PASSED         [ 81%]
+tests/unit/test_ip7_r4_ddos.py::test_5_2_1_flash_crowd_blocks_no_legitimate_user PASSED [ 83%]
+tests/unit/test_ip7_r4_ddos.py::test_5_2_2_gradual_growth_is_learned_not_alerted PASSED [ 85%]
+tests/unit/test_ip7_r4_ddos.py::test_6_1_1_policy_decides_per_attacker PASSED [ 87%]
+tests/unit/test_ip7_r4_ddos.py::test_3_2_1_rate_limit_meter_only_on_attackers PASSED [ 89%]
+tests/unit/test_ip7_r4_ddos.py::test_3_2_2_block_source_is_drop PASSED   [ 90%]
+tests/unit/test_ip7_r4_ddos.py::test_3_2_3_block_without_origins_is_rejected PASSED [ 92%]
+tests/unit/test_ip7_r4_ddos.py::test_4_3_1_release_when_rule_expires_with_duration PASSED [ 94%]
+tests/unit/test_ip7_r4_ddos.py::test_4_3_2_not_released_before_rule_is_seen PASSED [ 96%]
+tests/unit/test_ip7_r4_ddos.py::test_7_1_1_incident_closed_with_duration_once PASSED [ 98%]
+tests/unit/test_ip7_r4_ddos.py::test_5_3_1_detection_rearms_only_after_quiet_period PASSED [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /Users/sopliin/Downloads/sdn_proyecto/campus-sdn/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /Users/sopliin/Downloads/sdn_proyecto/campus-sdn/bench/results/20261129-180853-unit/junit-ip7.xml -
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.12.16-final-0 _______________
+
+Name                                      Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------------
+services/common/sdn_common/authz.py          58     18     28      3    66%   25, 32->31, 34, 80, 89-104
+services/controller_adapter/__init__.py       0      0      0      0   100%
+services/controller_adapter/main.py         288    140    104      8    46%   51, 55, 59-60, 73-74, 77-86, 89-90, 94-96, 99-100, 103, 108-112, 115, 118-119, 122-123, 126, 130, 145-146, 147->149, 153-154, 156, 158, 180, 227-234, 269, 304-306, 317-318, 351-360, 365-370, 380-401, 416-442, 452-485, 491-494, 500-505, 511-518, 523, 528, 534-535, 540
+services/detection/__init__.py                0      0      0      0   100%
+services/detection/main.py                   89      8     22      2    89%   88-89, 95, 154-162, 171
+services/iam/__init__.py                      0      0      0      0   100%
+services/iam/main.py                        932    594    278     23    32%   110-112, 117-121, 143-153, 164, 174-178, 190, 192, 209-212, 215-216, 218, 227-243, 247, 251, 257-280, 286-328, 332-346, 356-382, 386-407, 413-415, 427-434, 440, 444, 489-490, 496-524, 530-539, 543-554, 558-567, 571-578, 582-594, 598-609, 613-624, 628-635, 643, 653-659, 663-673, 681, 689-695, 703-705, 709-711, 722, 728-743, 747-755, 760-772, 776-785, 794-800, 810-817, 830, 837-844, 884-885, 914-921, 931, 966-976, 987-998, 1070-1093, 1102-1122, 1127-1136, 1143-1153, 1158-1160, 1164-1170, 1218->1221, 1228-1231, 1233->1239, 1245, 1259, 1264, 1270-1279, 1288-1297, 1304-1306, 1326-1346, 1356-1378, 1387-1403, 1410-1411, 1419-1431, 1438-1444, 1451-1452, 1460-1461, 1468-1469, 1475-1484, 1490-1493, 1498, 1502, 1509-1511, 1519-1520, 1528-1533, 1543-1552, 1558-1562, 1573-1592, 1597-1623, 1629-1656, 1661-1679
+services/incidents/__init__.py                0      0      0      0   100%
+services/incidents/main.py                   81     39     22      1    44%   33, 37-38, 43-44, 49-99, 119->121, 126-134, 143, 150-152, 160-164, 171-174
+services/monitor/__init__.py                  0      0      0      0   100%
+services/monitor/main.py                    218    104     78      9    50%   55, 59, 63, 67, 76, 80, 86-87, 94, 133, 137, 139, 142, 145, 156->154, 174-185, 190-236, 241-269, 277, 283, 316-333, 341-349, 354-360, 365-373, 383, 391-402
+services/policies/main.py                   106     44     30      3    49%   59-64, 89-90, 95->121, 123-148, 153-161, 174-188, 194, 202-204, 210, 217-219
+-------------------------------------------------------------------------------------
+TOTAL                                      1772    947    562     49    42%
+Coverage JSON written to file bench/results/20261129-180853-unit/coverage-ip7.json
+======================== 55 passed, 1 warning in 7.78s =========================

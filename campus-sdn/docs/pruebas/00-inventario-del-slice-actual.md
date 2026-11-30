@@ -82,4 +82,4 @@ Ubicaciones aprendidas por ONOS (puerto OpenFlow; la interfaz del switch es `ens
 | h3 | 10.0.0.103 | fa:16:3e:0b:3a:f4 | sw6 | 3 | ens6 |
 | h4 | 10.0.0.104 | fa:16:3e:2c:c9:01 | sw6 | 4 | ens7 |
 
-Los enlaces de respaldo de los servidores (`ens5`) cuelgan de SW4 por sus puertos 1–3 y solo aparecen como ubicación cuando el bond conmuta (verificado en srv3: SW4 puerto 3).
+Los enlaces de respaldo de los servidores (`ens5`) cuelgan de SW4 y solo aparecen como ubicación cuando el bond conmuta. Verificado el 2026-11-29 sin conmutar: 500 tramas de prueba (ethertype 0x88b5, descartadas por falta de regla) enviadas por `ens5` de cada servidor sumaron exactamente 500 en `rx_packets` de un único puerto de SW4: srv1 → 1 (`ens4`), srv2 → 2 (`ens5`), srv3 → 3 (`ens6`).

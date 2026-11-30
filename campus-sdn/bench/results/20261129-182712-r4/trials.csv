@@ -1,0 +1,12 @@
+index,attackers,kind,nominal_pps,peak_pps,detected,detection_s,decision_ms,apply_ms,effect_s,start_to_mitigated_s,action,severity,attribution_ok,mitigated_at,probe_loss,recovery_after_apply_s
+1,["h1"],"udp-flood","max",92916.81,true,5.739,103.0,227.0,3.405,9.474,"RATE_LIMIT","high",true,["sw3"],"90 packets transmitted, 90 received, 0% packet loss, time 17866ms",68.7
+2,["h2"],"syn-flood","max",107879.24,true,5.577,19.0,234.0,3.542,9.372,"RATE_LIMIT","high",true,["sw3"],"90 packets transmitted, 81 received, 10% packet loss, time 17918ms",71.6
+3,["h1"],"icmp-flood","max",71236.27,true,5.257,14.0,131.0,3.644,9.046,"RATE_LIMIT","high",true,["sw3"],"90 packets transmitted, 88 received, 2.22222% packet loss, time 17882ms",69.1
+4,["h1", "h2"],"udp-flood distribuido","max",113022.44,true,3.938,12.0,231.0,3.43,7.611,"RATE_LIMIT","high",true,["sw3"],"90 packets transmitted, 78 received, 13.3333% packet loss, time 17950ms",69.6
+5,["h2"],"udp-5k","5000",4509.59,false,null,null,null,null,null,null,null,false,[],"90 packets transmitted, 90 received, 0% packet loss, time 17867ms",null
+6,["h1"],"syn-flood","max",84197.59,true,5.617,17.0,154.0,3.639,9.427,"RATE_LIMIT","high",true,["sw3"],"90 packets transmitted, 90 received, 0% packet loss, time 17871ms",72.2
+7,["h2"],"udp-2k","2000",1685.65,false,null,null,null,null,null,null,null,false,[],"90 packets transmitted, 90 received, 0% packet loss, time 17865ms",null
+8,["h1", "h2"],"syn-flood distribuido","max",69784.57,true,4.804,24.0,203.0,3.072,8.103,"RATE_LIMIT","high",true,["sw3"],"90 packets transmitted, 78 received, 13.3333% packet loss, time 17941ms",74.9
+9,["h1"],"udp-flood-1200B","max",54381.6,true,4.71,19.0,168.0,3.614,8.511,"RATE_LIMIT","high",true,["sw3"],"90 packets transmitted, 90 received, 0% packet loss, time 17871ms",69.9
+10,["h2"],"icmp-flood","max",79369.33,true,4.898,18.0,143.0,3.647,8.705,"RATE_LIMIT","high",true,["sw3"],"90 packets transmitted, 90 received, 0% packet loss, time 17871ms",70.4
+11,["h2"],"udp-500 (bajo umbral)","500",479.94,false,null,null,null,null,null,null,null,false,[],"90 packets transmitted, 90 received, 0% packet loss, time 17880ms",null
