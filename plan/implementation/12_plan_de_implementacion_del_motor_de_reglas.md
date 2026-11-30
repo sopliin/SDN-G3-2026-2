@@ -194,7 +194,7 @@ Esperado: `ModuleNotFoundError: services.policies.storage`.
 - `USR-0300` (estudiante telecom sin SDN, para el caso negativo y las elevaciones manuales).
 - Cursos `CRS-SDN`; dispositivos PC1–PC4 con las MAC de `deploy/context/workstations.json`; PC1 con `building=V, floor=3`; PC2 sin etiqueta.
 - `lab-projects`: `type=academic_service`, `subtype=private_cloud_restricted`, `classification=restricted`, `scope=laboratory`, `cidr=192.168.0.12/32`.
-- `library`: `type=academic_service`, `subtype=academic_library`, `classification=internal`, `scope=academic`, `cidr=10.0.0.50/32` (recurso no restringido para probar que un `deny` puede bloquear lo que la base permite).
+- `intranet-web`: `type=academic_service`, `subtype=intranet_web`, `classification=internal`, `scope=academic`, `cidr=10.0.0.104/32` (el servidor web de la intranet, h4; recurso no restringido para probar que un `deny` puede bloquear lo que la base permite).
 - `attr_defs` con `path` `subject.cycle` y `attr_values` de ciclo 8 para USR-0056.
 - Regla `R-PC-SDN` activa, prioridad 100, `permit P03`, recurso `academic_service:lab-projects`, condición `context.building = "V"`, vigencia 2026-08-01..2026-12-31, sujeto telecom + ciclo 8 + SDN.
 - `meta_set("directory:last_sync_at", now)` al sembrar, para que el directorio de prueba no nazca vencido; `is_stale` usa esa marca global y `apply_sync` la actualiza en cada lote.
@@ -621,13 +621,13 @@ def test_professor_with_postgraduate_is_permitted_when_rule_reads_it(store):
 
 def test_deny_blocks_a_base_permitted_non_restricted_resource(store):
     add_rule(store, "R-DENY", effect="deny", priority=500,
-             when="true", resource="library")
-    result = decide(store, req(resource="library"))
+             when="true", resource="intranet-web")
+    result = decide(store, req(resource="intranet-web"))
     assert result["result"] == "deny"
     assert result["matched_rule_id"] == "R-DENY"
 ```
 
-Añadir el recurso no restringido `library` a la semilla de la tarea 2 para esta prueba.
+Añadir el recurso no restringido `intranet-web` a la semilla de la tarea 2 para esta prueba.
 
 - [ ] **Paso 2: ejecutar y ver el fallo**
 

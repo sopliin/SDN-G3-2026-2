@@ -211,7 +211,7 @@ def test_resource_snapshot_resolves_live_resources(store):
     restricted = resource_snapshot(store, "lab-projects")
     assert restricted["classification"] == "restricted"
     assert restricted["cidr"] == "192.168.0.12/32"
-    assert resource_snapshot(store, "library")["classification"] == "internal"
+    assert resource_snapshot(store, "intranet-web")["classification"] == "internal"
     assert resource_snapshot(store, "does-not-exist") is None
 
 
@@ -280,4 +280,4 @@ def test_resources_route_lists_live_resources(store, monkeypatch):
     response = client.get("/directory/resources")
     assert response.status_code == 200
     ids = {item["resource_id"] for item in response.json()["resources"]}
-    assert ids == {"lab-projects", "library"}
+    assert ids == {"lab-projects", "intranet-web"}

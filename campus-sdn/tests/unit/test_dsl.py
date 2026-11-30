@@ -53,7 +53,7 @@ CATALOG = {
 RESOURCES = [
     {"resource_id": "lab-projects", "type": "academic_service",
      "classification": "restricted"},
-    {"resource_id": "library", "type": "academic_service",
+    {"resource_id": "intranet-web", "type": "academic_service",
      "classification": "internal"},
 ]
 

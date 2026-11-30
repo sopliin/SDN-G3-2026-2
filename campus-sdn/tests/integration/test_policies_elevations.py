@@ -69,7 +69,7 @@ def test_invalid_ttl_is_rejected(client):
 
 def test_non_restricted_resource_is_rejected(client):
     response = client.post("/elevations", json={
-        "identity_id": "USR-0056", "resource_id": "library",
+        "identity_id": "USR-0056", "resource_id": "intranet-web",
         "ttl_s": 86400, "reason": "x"})
     assert response.status_code == 422
 

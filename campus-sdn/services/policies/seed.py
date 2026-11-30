@@ -148,9 +148,11 @@ SEED: dict[str, list[dict]] = {
          "classification": "restricted", "scope": "laboratory",
          "cidr": "192.168.0.12/32", "course_id": None,
          "source": "seed", "source_version": "1", "active": True},
-        {"resource_id": "library", "type": "academic_service",
-         "subtype": "academic_library", "classification": "internal",
-         "scope": "academic", "cidr": "10.0.0.50/32", "course_id": None,
+        # Recurso interno (no restringido): el servidor web de la
+        # intranet (h4), el mismo de las demos de R1, R2 y R4.
+        {"resource_id": "intranet-web", "type": "academic_service",
+         "subtype": "intranet_web", "classification": "internal",
+         "scope": "academic", "cidr": "10.0.0.104/32", "course_id": None,
          "source": "seed", "source_version": "1", "active": True},
     ],
     "dir_resource_grants": [],

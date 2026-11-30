@@ -66,7 +66,7 @@ Se autoregistran por el portal (`/guest-register`); su TTL y su
 |---|---|
 | **Sujeto** | comunidad (student/professor), operador (TI/Admin/SA), invitado; activo/inactivo; ciclo/curso/posgrado |
 | **Acción** | login, lectura P07/P08/P10, cierre P11, umbrales P33, aprobación P32, reglas P17, elevación P28/P29, uso de recurso |
-| **Recurso** | VIP, hosts h1–h4, servicios internos, gestión, `lab-projects` (restringido), `library` (interno) |
+| **Recurso** | VIP, hosts h1–h4, servicios internos, gestión, `lab-projects` (restringido), `intranet-web` (interno, h4) |
 | **Contexto** | PC1/PC2 (académico), PC3/PC4 (operadores); IP de origen; MAC/dispositivo; pabellón V, piso 3; canal portal/API |
 | **Estado de seguridad** | normal, quarantine, compromised, suspended; entorno normal/isolated_segment; directorio fresco/stale |
 | **Vigencia** | sesión (12 h académico, 8 h operadores, 24 h invitado), elevación (1/7/120/180 días), regla (`valid_from`/`valid_to`), frescura del directorio (300 s) |

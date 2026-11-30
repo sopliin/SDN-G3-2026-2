@@ -143,8 +143,8 @@ def test_professor_with_postgraduate_is_permitted_when_rule_reads_it(store):
 
 def test_deny_blocks_a_base_permitted_non_restricted_resource(store):
     add_rule(store, "R-DENY", effect="deny", priority=500,
-             when="true", resource="library")
-    result = decide(store, req(resource="library"))
+             when="true", resource="intranet-web")
+    result = decide(store, req(resource="intranet-web"))
     assert result["result"] == "deny"
     assert result["matched_rule_id"] == "R-DENY"
 
