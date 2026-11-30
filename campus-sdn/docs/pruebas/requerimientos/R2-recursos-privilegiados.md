@@ -25,17 +25,19 @@ dinámicas viven en `policy_rules` y las concesiones en
 
 | Recurso | Académico/invitado | TI | Admin/SA | Evidencia |
 |---|---|---|---|---|
-| VIP `10.0.0.10/32` (portal/consola) | 150 NORMAL | 200 permit | 200 permit | flujo 150/200 y HTTP |
+| VIP `10.0.0.10/32` (portal/consola) | 150 NORMAL | 150 NORMAL | 150 NORMAL | flujo 150 y HTTP (sin regla de sesión redundante) |
 | Hosts `10.0.0.101–104` | 200 permit (si sesión) | fuera de alcance por defecto | fuera de alcance por defecto | flujo 200; sin 200 no hay acceso |
-| Servidores `10.0.0.11–13` | **DROP 210** | sin regla de sesión | sin regla de sesión | 3 reglas 210; `PROFILE_DENY` |
-| Gestión `192.168.0.0/24` | DROP 100 | 200 a `.11`, `.12`, `.13` | 200 a `192.168.0.0/24` | flujo 100/200 |
+| Servidores `10.0.0.11–13` | fuera del alcance (lista blanca `10.0.0.96/27`): sin regla, se descarta | sin regla de sesión | sin regla de sesión | una sola regla 200 a `10.0.0.96/27`; ninguna concesión del motor los abre (`PROTECTED_DESTINATIONS`) |
+| Gestión `192.168.0.0/24` | DROP 100 | 200 a `.11/32` y `.12/31` | 200 a `192.168.0.0/24` | flujo 100/200 |
 | `lab-projects` (`192.168.0.12/32`, restricted) | solo regla R-PC-SDN o concesión | — | — | 200 con `R-PC-SDN`; `policy_decisions` |
-| `library` (`10.0.0.50/32`, internal) | base P03; una regla `deny` puede bloquear | — | — | 200 o deny según regla |
+| `intranet-web` (`10.0.0.104/32`, internal; h4) | base P03 y regla 200 del alcance; una regla `deny` del motor puede bloquear la decisión | — | — | `policy_decisions` (permit o deny según regla) |
 
-**Decisión de arquitectura (2026-11-27):** `PROFILE_DENY` es una
-**restricción dura**. Las IP de datos de los servidores no se abren con
-una regla o elevación dinámica; para abrirlas habría que cambiar el
-perfil/lista y versionar la decisión. El portal y las APIs se sirven por
+**Decisión de arquitectura (2026-11-27, vigente con la lista blanca del
+2026-11-29):** las IP de datos de los servidores son una **restricción
+dura**. Quedan fuera del alcance académico (`10.0.0.96/27`) y el IAM no
+instala ninguna concesión del motor (entitlement o elevación) que las
+toque (`PROTECTED_DESTINATIONS`); para abrirlas habría que cambiar esa
+lista y versionar la decisión. El portal y las APIs se sirven por
 la VIP. Esto sostiene R2 al 100 % y evita que una regla mal escrita
 exponga el bus, PostgreSQL, ONOS o OpenFlow.
 
@@ -49,15 +51,15 @@ una VLAN/segmento restringido en `10.0.0.0/24`.
 | ID | Perfil | Destino | Esperado |
 |---|---|---|---|
 | R2-SCOPE-01 | academic | `10.0.0.10` | 150/200; portal 200 |
-| R2-SCOPE-02 | academic | `10.0.0.11` | DROP 210 |
-| R2-SCOPE-03 | academic | `10.0.0.12` | DROP 210 |
-| R2-SCOPE-04 | academic | `10.0.0.13` | DROP 210 |
+| R2-SCOPE-02 | academic | `10.0.0.11` | sin regla: se descarta |
+| R2-SCOPE-03 | academic | `10.0.0.12` | sin regla: se descarta |
+| R2-SCOPE-04 | academic | `10.0.0.13` | sin regla: se descarta |
 | R2-SCOPE-05 | academic | `192.168.0.11` | DROP 100 (si no hay 200) |
 | R2-SCOPE-06 | academic | `10.0.0.104` | 200; ping/HTTP permitido |
 | R2-SCOPE-07 | academic | h2 sin sesión | sin 200; no hay acceso |
-| R2-SCOPE-08 | guest | `10.0.0.11–13` | DROP 210 |
-| R2-SCOPE-09 | it_specialist | `10.0.0.10` y `192.168.0.11–13` | 200 por alcance |
-| R2-SCOPE-10 | network_admin | `10.0.0.10` y `192.168.0.0/24` | 200 |
+| R2-SCOPE-08 | guest | `10.0.0.11–13` | sin regla: se descarta |
+| R2-SCOPE-09 | it_specialist | `192.168.0.11–13` (VIP por la 150) | 2 reglas 200 |
+| R2-SCOPE-10 | network_admin | `192.168.0.0/24` (VIP por la 150) | 1 regla 200 |
 | R2-SCOPE-11 | super_admin | igual que Admin | 200 |
 | R2-SCOPE-12 | operador | `10.0.0.11–13` | sin 200 por defecto; documentar |
 | R2-SCOPE-13 | cualquiera | cambiar el perfil o `PROFILE_SCOPES` | la siguiente sesión cambia; comparar flujos |
@@ -75,8 +77,8 @@ En sw3:
 ```bash
 sudo ovs-ofctl -O OpenFlow13 dump-flows br0 | \
   grep -E 'priority=(100|200|210)'
-# Esperado: 3 reglas 210 (10.0.0.11/12/13), 1 regla 200 (10.0.0.0/24),
-# 1 regla 100 (192.168.0.0/24) del esqueleto.
+# Esperado: 1 regla 200 (10.0.0.96/27) y la 100 (192.168.0.0/24) del
+# esqueleto; ninguna 210.
 ```
 
 ## 4. APIs I7 por permiso

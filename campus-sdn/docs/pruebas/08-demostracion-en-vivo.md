@@ -18,7 +18,7 @@ Guion para demostrar ante el jurado que los requerimientos funcionan en el slice
 | ONOS conoce a los equipos | `ssh -t -p 500N ubuntu@10.20.12.185 'sudo arping -c 2 -I ens4 10.0.0.1'` en h1–h4 | los cuatro en `/onos/v1/hosts` |
 | Portal accesible desde h1 | `ssh -p 5001 ubuntu@10.20.12.185 'curl -s -o /dev/null -w "%{http_code}\n" http://10.0.0.10:8080/'` | `200` (si no: §6) |
 | Operador de pruebas con su secreto TOTP | `bench/slice.env` (`SLICE_ADMIN_*`) o una app autenticadora con la URI `otpauth://` del alta | código de 6 dígitos |
-| Para R4: cadena en una instancia y TTL 60 s | `make r4-campaign-on` | monitor, detección y políticas recreados en srv2 |
+| Para R4: cadena en una instancia y TTL 60 s | ya en el Compose base; `systemctl is-active campus-sdn-chain-ha.timer` en srv2/srv3 | `active`; Monitor y Detección corriendo solo en el nodo con la VIP |
 | Versión desplegada con cuarentena (R1 paso 6) y liberación registrada (R4 paso 11) | `make build`, `make deploy TAGS=identity` y `make deploy TAGS=platform` desde el equipo que tiene `slice.yml` y los `.env` | cinco claves malas de `USR-0005` bloquean también la correcta |
 
 Cuentas: comunidad `USR-0001`…`USR-0006` con clave `user_000N` (semilla del IdP); operador `ADM-BENCH` (`network_admin`). Puestos: PC1/PC2 = h1/h2 (académicos), PC3/PC4 = h3/h4 (operadores). Si el `bench/slice.env` local define otro operador (por ejemplo, `ADM-LAB`), usa ese en los pasos 8, R2 y R4 con su TOTP correspondiente.
@@ -43,7 +43,7 @@ El portal liga la sesión a la IP de origen, así que el navegador de la laptop 
 |---|---|---|---|
 | 1 | T6: `ping -c 2 -W 1 -I ens4 10.0.0.104` y `curl -s -o /dev/null -w "%{http_code}\n" http://10.0.0.10:8080/` | ping 100 % perdido; portal `200` | sin sesión solo existe el portal (esqueleto) |
 | 2 | Navegador T1: *Comunidad universitaria*, `USR-0001` / `user_0001`, *Entrar* | respuesta con `profile_or_role: academic`, `device` = MAC de h1, `network.status: applied` | autenticación por RADIUS → LDAP y orden I2 |
-| 3 | Mirar T4 | aparece la regla `priority=200,in_port=…,dl_src=<MAC h1>,ip,nw_dst=10.0.0.0/24 actions=NORMAL` | la sesión es una regla con el alcance del rol |
+| 3 | Mirar T4 | aparece la regla `priority=200,in_port=…,dl_src=<MAC h1>,ip,nw_dst=10.0.0.96/27 actions=NORMAL` | la sesión es una sola regla con el alcance del rol |
 | 4 | T6: repetir el ping a `10.0.0.104`; `ping -c 2 -W 1 -I ens4 192.168.0.11` | h4 responde; la gestión no | el rol académico no alcanza la gestión |
 | 5 | T1: contraseña `mala`; luego usuario `USR-9999`; luego usuario `' OR '1'='1` | las tres veces `invalid credentials`, sin regla nueva en T4 | rechazo uniforme, no revela si existe el usuario |
 | 6 | T1: cinco intentos con `USR-0005` / `mala`, y luego la clave correcta `user_0005` | también la clave correcta da `invalid credentials` durante `IAM_LOCKOUT_S` (300 s) | cuarentena tras N = 5 fallos |
@@ -60,14 +60,14 @@ El portal liga la sesión a la IP de origen, así que el navegador de la laptop 
 | 2 | Pegar el token de **ADM-BENCH** (paso R1-8) → *Consultar alertas* y *Cargar operadores y puestos* | `200` en ambos | asignaciones R00x de `network_admin` |
 | 3 | Consola → *Decisiones de permiso efectivo* | cada login de las secciones anteriores con sujeto, puesto, permiso, decisión y motivo (`credentials verified`, `account locked`, `population not allowed…`) | trazabilidad de cada decisión |
 | 4 | Con la sesión de h1 abierta, desde h2 (T7): `curl -s -X POST http://10.0.0.10:8080/logout -H 'Content-Type: application/json' -d '{"session":"<token de h1>"}'` | `401 session not from device`; la regla de h1 sigue en T4 | la sesión está ligada al equipo: un token robado no sirve desde otro |
-| 5 | Comparar T4 y T5 | académico: `priority=200` hacia `10.0.0.0/24` más tres `priority=210 … actions=drop` hacia 10.0.0.11–13; administrador: VIP + gestión | el rol se traduce a reglas distintas; el DROP 210 vence a la sesión |
+| 5 | Comparar T4 y T5 | académico: una `priority=200` hacia `10.0.0.96/27` (segmento de puestos); administrador: VIP + gestión | el rol se traduce a reglas distintas; lo que queda fuera del alcance se descarta por omisión |
 | 5b | Con la sesión académica, desde h1 (T6): `ping -c 2 -W 1 -I ens4 10.0.0.11` (srv1: bus, ONOS), `ping … 10.0.0.104` (intranet) y `ping … 10.0.0.10` (VIP) | srv1 no responde; h4 y la VIP sí | recurso privilegiado bloqueado dentro del alcance (precisión medida 100 %) |
 | 5c | `curl -s -o /dev/null -w '%{http_code}\n' http://10.0.0.10:8005/incidents` sin sesión, con el token académico (`-H 'X-Session: …'`) y con el de ADM-BENCH | 401, 403 y 200 | las lecturas de seguridad exigen sesión y permiso (P10) |
 | 6 | En la laptop: `make test-ip7` y abrir `bench/results/<fecha>-unit/pytest-ip7.txt` | casos 2.1.x (PERMIT al administrador, DENY al docente con motivo, rol o recurso desconocido → DENY) y 3.1.x (el DENY prevalece en la traducción) | lógica de decisión y traducción |
 
 ## 5. R4 — DDoS volumétrico en la intranet
 
-Escenario: un académico autenticado (h1) inunda el servidor web de la intranet (h4); h2 es un usuario legítimo del mismo servidor. Requiere `make r4-campaign-on`.
+Escenario: un académico autenticado (h1) inunda el servidor web de la intranet (h4); h2 es un usuario legítimo del mismo servidor.
 
 | # | Acción | Qué se ve | Criterio |
 |---|---|---|---|
@@ -83,7 +83,6 @@ Escenario: un académico autenticado (h1) inunda el servidor web de la intranet 
 | 10 | Detener hping3 (Ctrl+C) y esperar el TTL (60 s) | la regla 1000 desaparece sola de T4 | liberación por `hard_timeout = ttl` |
 | 11 | En srv2, con el token de ADM-BENCH (P10): `curl -s -H 'X-Session: <token>' http://10.0.0.12:8005/incidents \| python3 -m json.tool` | el incidente `closed` con `released_at` y `duration_s` | liberación registrada con su duración |
 | 12 | Variante distribuida: h1 y h2 atacan a la vez (cliente legítimo: el gateway, `ping 10.0.0.104` desde `ssh ubuntu@10.20.12.185`) | dos reglas 1000, una por atacante | atribución de cada atacante |
-| 13 | Al terminar: `make r4-campaign-off` | servicios en su configuración base | — |
 
 ## 6. Si algo falla en vivo
 
@@ -93,5 +92,5 @@ Escenario: un académico autenticado (h1) inunda el servidor web de la intranet 
 | `/onos/v1/devices` responde 503 «Service … not found» o 404, o ONOS se queda en `StorageManager Started` | clúster ONOS sin servicios: Atomix muerto por OOM (`journalctl -k \| grep -i "killed process"`) o su estado Raft persistido bloquea el arranque | 1) detener los tres `onos` y los tres `atomix`; 2) arrancar los tres `atomix` a la vez y esperar `RaftPartitionGroup - Started` dos veces; si ONOS sigue detenido tras `StorageManager`, mover el estado (`/var/lib/docker/volumes/campus-sdn_atomix_data/_data/partitions` → `partitions.bak-<fecha>`) y repetir; 3) arrancar los tres `onos` (≈1 min); 4) reaplicar el sondeo a 1 s ([`07`](07-campanas-en-el-slice.md) §2); 5) `arping` desde h1–h4, el gateway y cada servidor **antes** del esqueleto (las reglas de confianza 60 salen de los hosts que ONOS conoce); 6) `make skeleton`; 7) VIP (fila anterior). Recuperado así el 2026-11-24 |
 | La regla 200 no aparece tras el login (`network: unreachable`) | el adaptador I2 no alcanza ONOS | `docker logs onos-adapter` en srv2/srv3 |
 | Login con 503 `identity unavailable` | el IAM no recibe respuesta de RADIUS en srv1: falta la regla de confianza 60 de srv1 en SW1 (esqueleto instalado antes de que ONOS conociera a srv1) | `arping`/`ping` desde srv1 y `make skeleton` otra vez; comprobar en SW1 una regla 60 por cada servidor y el gateway |
-| R4 no detecta | Monitor sin muestras: ONOS sondea estadísticas cada 5 s o hay dos monitores consumiendo | reaplicar el sondeo de 1 s ([`07`](07-campanas-en-el-slice.md) §2) y `make r4-campaign-on` |
+| R4 no detecta | Monitor sin muestras: ONOS sondea estadísticas cada 5 s o hay dos monitores consumiendo | reaplicar el sondeo de 1 s ([`07`](07-campanas-en-el-slice.md) §2) y comprobar el timer `campus-sdn-chain-ha` |
 | `MitigationApplied` no llega | adaptador sin `BUS_URL` | ver [`07`](07-campanas-en-el-slice.md) §2 (SV-11) |

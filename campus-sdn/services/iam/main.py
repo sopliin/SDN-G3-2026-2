@@ -15,6 +15,7 @@ se invalida si el dispositivo se mueve (MAC_Moved, cola iam). Las
 credenciales jamás se registran ni se publican.
 """
 
+import ipaddress
 import json
 import os
 import re
@@ -71,27 +72,56 @@ PROFILE_SESSION = {
 # plan: TI consola/APIs y controladores; Admin red de gestión; SA lo
 # mismo (el acceso remoto no existe en el slice). `PROFILE_SCOPES` puede
 # sobrescribir estos valores por despliegue.
+# Académicos e invitados: lista blanca del segmento de puestos
+# (10.0.0.96/27 = .96–.127; h1–h4 = .101–.104). Los servidores quedan
+# fuera del alcance y los descarta la ausencia de regla: una sola regla
+# 200 por dispositivo (antes 10.0.0.0/24 + tres DROP 210, 4 por
+# dispositivo; medido 2026-11-29). La VIP llega por la 150 del esqueleto.
 SESSION_SCOPE = {
-    "academic": ["10.0.0.0/24"],
-    "guest": ["10.0.0.0/24"],
-    "it_specialist": ["10.0.0.10/32",
-                      "192.168.0.11/32", "192.168.0.12/32",
-                      "192.168.0.13/32"],
-    "network_admin": ["10.0.0.10/32", "192.168.0.0/24"],
-    "super_admin": ["10.0.0.10/32", "192.168.0.0/24"],
+    "academic": ["10.0.0.96/27"],
+    "guest": ["10.0.0.96/27"],
+    # Operadores: solo su destino privilegiado. La VIP (portal, consola,
+    # APIs) ya la cubre la regla 150 del esqueleto para todo equipo; una
+    # 200 hacia ella sería un flujo redundante (2026-11-29). TI: los tres
+    # controladores en dos prefijos (.11/32 y .12/31 = .12–.13).
+    "it_specialist": ["192.168.0.11/32", "192.168.0.12/31"],
+    "network_admin": ["192.168.0.0/24"],
+    "super_admin": ["192.168.0.0/24"],
 }
 
 
-# Denegación explícita dentro del alcance (R2): las IP de datos de los
-# servidores llevan servicios internos (bus, PostgreSQL, ONOS, OpenFlow)
-# que ningún puesto de usuario debe alcanzar; el portal y las APIs se
-# sirven por la VIP 10.0.0.10. Medido el 2026-11-24: sin esta lista, un
-# académico llegaba a esos cuatro servicios (precisión de R2 = 60 %).
-# El adaptador I2 la traduce a DROP 210, que vence a la sesión (200).
-SESSION_DENY = {
-    "academic": ["10.0.0.11/32", "10.0.0.12/32", "10.0.0.13/32"],
-    "guest": ["10.0.0.11/32", "10.0.0.12/32", "10.0.0.13/32"],
-}
+# Denegación explícita dentro del alcance (R2): el adaptador I2 la
+# traduce a DROP 210, que vence a la sesión (200). Vacía por defecto:
+# los alcances son listas blancas que ya excluyen las IP de datos de los
+# servidores (bus, PostgreSQL, ONOS, OpenFlow). Se conserva para un
+# despliegue que defina un alcance amplio (PROFILE_SCOPES) y necesite
+# restarle destinos (PROFILE_DENY).
+SESSION_DENY: dict[str, list[str]] = {}
+
+
+# Destinos que ninguna concesión del motor (entitlement o elevación)
+# puede abrir: las IP de datos de los servidores (bus, PostgreSQL, ONOS,
+# OpenFlow). Antes los protegía el DROP 210 de la sesión académica;
+# con alcances en lista blanca, la restricción dura vive aquí
+# (decisión de arquitectura del 2026-11-27, R2). PROTECTED_DESTINATIONS
+# (JSON [CIDR, …]) la fija por despliegue.
+PROTECTED_DESTINATIONS = ["10.0.0.11/32", "10.0.0.12/32", "10.0.0.13/32"]
+
+
+def _protected_destinations() -> list:
+    configured = os.environ.get("PROTECTED_DESTINATIONS", "")
+    cidrs = json.loads(configured) if configured else PROTECTED_DESTINATIONS
+    return [ipaddress.ip_network(cidr, strict=False) for cidr in cidrs]
+
+
+def _is_protected(cidr: str) -> bool:
+    """¿La concesión toca algún destino protegido?"""
+    try:
+        network = ipaddress.ip_network(cidr, strict=False)
+    except ValueError:
+        return True                     # destino ilegible: no se abre
+    return any(network.overlaps(protected)
+               for protected in _protected_destinations())
 
 
 def _session_deny(profile: str) -> list[str]:
@@ -268,6 +298,9 @@ def _send_entitlement_orders(session_token: str, device_mac: str,
     for entitlement in entitlements:
         cidr = entitlement.get("cidr")
         if not cidr:
+            continue
+        if _is_protected(cidr):
+            failures.append("protected destination")
             continue
         identifier = (entitlement.get("grant_id")
                       or entitlement.get("rule_id")

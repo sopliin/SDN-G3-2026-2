@@ -26,8 +26,9 @@ class FakeResponse:
 
 
 class FakeHTTP:
-    def __init__(self, policies_ok=True):
+    def __init__(self, policies_ok=True, cidr="192.168.0.12/32"):
         self.policies_ok = policies_ok
+        self.cidr = cidr
         self.orders = []
         self.policy_calls = []
 
@@ -39,7 +40,7 @@ class FakeHTTP:
                 raise httpx.HTTPError("policies down")
             return FakeResponse(200, {"entitlements": [{
                 "resource_id": "lab-projects",
-                "cidr": "192.168.0.12/32",
+                "cidr": self.cidr,
                 "ttl_s": 86400,
                 "grant_id": "E-G-1",
             }]})
@@ -116,3 +117,17 @@ def test_logout_withdraws_entitlement_orders(iam_client):
                    if item[1].get("order") == "WITHDRAW"]
     assert any(item[1]["context"]["cookie"].startswith(
         f"{token}:ent:") for item in withdrawals)
+
+
+@pytest.mark.parametrize("cidr", ["10.0.0.12/32", "10.0.0.0/24", "10.0.0.8/29"])
+def test_entitlement_never_opens_server_data_ips(iam_client, cidr):
+    """Restricción dura de R2: una concesión del motor que toque las IP de
+    datos de srv1–srv3 no se instala (el alcance académico es lista
+    blanca y ya no lleva DROP 210 que la venza)."""
+    client, _ = iam_client
+    http = FakeHTTP(cidr=cidr)
+    response = login(client, http)
+    assert response.status_code == 200
+    assert response.json()["entitlements"]["status"] == "rejected"
+    assert not [item for item in http.orders
+                if item[1].get("profile") == "elevation"]

@@ -148,11 +148,14 @@ def test_3_1_5_apply_profile_installs_drop_without_instructions(monkeypatch):
     assert installed == {210: [], 200: [{"type": "OUTPUT", "port": "NORMAL"}]}
 
 
-def test_3_1_6_academic_profile_order_denies_server_data_ips(monkeypatch):
-    """3.1.6 (R2-03, normal): la orden APPLY_PROFILE del académico lleva
-    `deny` con las IP de datos de srv1–srv3 (servicios internos); la del
-    administrador de red no. Medido en el slice: sin esta lista el
-    académico alcanzaba bus, PostgreSQL, ONOS y OpenFlow."""
+def test_3_1_6_academic_profile_excludes_server_data_ips(monkeypatch):
+    """3.1.6 (R2-03, normal): el alcance del académico es una lista
+    blanca (segmento de puestos) que no contiene las IP de datos de
+    srv1–srv3 (servicios internos) ni la VIP; una sola regla 200 por
+    dispositivo, sin DROP 210. Medido en el slice el 2026-11-24: con el
+    alcance 10.0.0.0/24 y sin deny, el académico alcanzaba bus,
+    PostgreSQL, ONOS y OpenFlow."""
+    import ipaddress
     import types
 
     from services.iam import main as iam_module
@@ -163,14 +166,18 @@ def test_3_1_6_academic_profile_order_denies_server_data_ips(monkeypatch):
         post=lambda url, json, timeout: sent.append(json) or
         types.SimpleNamespace(status_code=200, json=lambda: {"rules": []})))
     monkeypatch.delenv("PROFILE_DENY", raising=False)
+    monkeypatch.delenv("PROFILE_SCOPES", raising=False)
     iam_module._send_profile_order("SES-a", MAC, "academic")
     iam_module._send_profile_order("SES-b", MAC, "network_admin")
     academic, admin = sent
-    assert academic["deny"] == ["10.0.0.11/32", "10.0.0.12/32", "10.0.0.13/32"]
-    assert "10.0.0.10/32" not in academic["deny"]       # la VIP sigue abierta
-    assert admin["deny"] == []
+    nets = [ipaddress.ip_network(c) for c in academic["scope"]]
+    for server in ("10.0.0.11", "10.0.0.12", "10.0.0.13", "10.0.0.10"):
+        assert not any(ipaddress.ip_address(server) in n for n in nets)
+    for host in ("10.0.0.101", "10.0.0.104"):           # puestos y h4
+        assert any(ipaddress.ip_address(host) in n for n in nets)
+    assert academic["deny"] == [] and admin["deny"] == []
     rules = adapter.translate_policy(
         [{"effect": "permit", "destination": c} for c in academic["scope"]]
         + [{"effect": "deny", "destination": c} for c in academic["deny"]],
         "3", MAC)
-    assert sorted(r["priority"] for r in rules) == [200, 210, 210, 210]
+    assert [r["priority"] for r in rules] == [200]      # 1 flujo por equipo

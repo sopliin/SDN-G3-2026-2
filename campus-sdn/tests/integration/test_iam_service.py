@@ -319,7 +319,7 @@ def test_profile_order_carries_session_scope(iam_client, monkeypatch):
               or Response())
     iam_module._send_profile_order("token", "52:54:00:01:01", "academic")
     order = seen[0][1]
-    assert order["scope"] == ["10.0.0.0/24"]    # académico (demo)
+    assert order["scope"] == ["10.0.0.96/27"]   # académico: puestos
     assert order["device"] == {"mac": "52:54:00:01:01"}
     assert order["order"] == "APPLY_PROFILE"
 
@@ -327,13 +327,11 @@ def test_profile_order_carries_session_scope(iam_client, monkeypatch):
     iam_module._send_profile_order("token", "52:54:00:01:01",
                                    "it_specialist")
     assert seen[0][1]["scope"] == [
-        "10.0.0.10/32", "192.168.0.11/32", "192.168.0.12/32",
-        "192.168.0.13/32"]                       # operador TI acotado
+        "192.168.0.11/32", "192.168.0.12/31"]   # TI: los tres controladores
     seen.clear()
     iam_module._send_profile_order("token", "52:54:00:01:01",
                                    "network_admin")
-    assert seen[0][1]["scope"] == [
-        "10.0.0.10/32", "192.168.0.0/24"]        # Admin: gestión
+    assert seen[0][1]["scope"] == ["192.168.0.0/24"]   # Admin: gestión
 
 
 def _operator_session(client, monkeypatch, username, role):
