@@ -45,8 +45,8 @@ VICTIM = "h4"
 # Debe coincidir con RATE_LIMIT_PPS de Políticas (deploy/compose/s3-services.yml).
 RATE_LIMIT_PPS = int(os.environ.get("BENCH_RATE_LIMIT_PPS", "1000"))
 # Debe coincidir con MITIGATION_TTL_S: cada ensayo espera a que la regla
-# expire sola antes del siguiente (con 300 s la campaña dura ~1 h).
-MITIGATION_TTL_S = int(os.environ.get("BENCH_MITIGATION_TTL_S", "300"))
+# expire sola antes del siguiente (TTL de 60 s del Compose base).
+MITIGATION_TTL_S = int(os.environ.get("BENCH_MITIGATION_TTL_S", "60"))
 ATTACK_S = 12
 SETTLE_S = 8                  # reposo tras el ataque (rearmado de la detección)
 ACADEMIC = {"h1": 1, "h2": 2}  # host → índice de la cuenta USR-000N

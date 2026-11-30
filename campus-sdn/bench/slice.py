@@ -107,18 +107,14 @@ I2_URL = "http://192.168.0.11:8090"
 # para calcular lo esperado en R2. Si el despliegue define PROFILE_SCOPES,
 # se pasa la misma variable aquí.
 SESSION_SCOPE = json.loads(os.environ.get("PROFILE_SCOPES", "") or "null") or {
-    "academic": ["10.0.0.0/24"],
-    "guest": ["10.0.0.0/24"],
-    "it_specialist": ["10.0.0.10/32", "192.168.0.11/32", "192.168.0.12/32",
-                      "192.168.0.13/32"],
-    "network_admin": ["10.0.0.10/32", "192.168.0.0/24"],
-    "super_admin": ["10.0.0.10/32", "192.168.0.0/24"],
+    "academic": ["10.0.0.96/27"],
+    "guest": ["10.0.0.96/27"],
+    "it_specialist": ["192.168.0.11/32", "192.168.0.12/31"],
+    "network_admin": ["192.168.0.0/24"],
+    "super_admin": ["192.168.0.0/24"],
 }
 # Denegaciones dentro del alcance (IAM SESSION_DENY / PROFILE_DENY).
-SESSION_DENY = json.loads(os.environ.get("PROFILE_DENY", "") or "null") or {
-    "academic": ["10.0.0.11/32", "10.0.0.12/32", "10.0.0.13/32"],
-    "guest": ["10.0.0.11/32", "10.0.0.12/32", "10.0.0.13/32"],
-}
+SESSION_DENY = json.loads(os.environ.get("PROFILE_DENY", "") or "null") or {}
 MANAGEMENT = "192.168.0.0/24"
 PORTAL = f"{VIP}/32"
 
@@ -446,17 +442,30 @@ def check():
     return failures
 
 
+def put(node, local, remote, timeout=300):
+    """Copia el archivo `local` a `remote` en `node` (usuario SSH, sin sudo)."""
+    with open(local, "rb") as handle:
+        result = subprocess.run(_ssh_args(node, f"cat > {shlex.quote(remote)}"),
+                                stdin=handle, capture_output=True,
+                                timeout=timeout, env=_ssh_env())
+    if result.returncode != 0:
+        sys.stderr.write(result.stderr.decode(errors="replace"))
+    return result.returncode
+
+
 def main(argv):
-    """`check` | `run <vm> [--sudo] <orden…>` (salida de la orden)."""
+    """`check` | `run <vm> [--sudo] <orden…>` | `put <vm> <local> <remoto>`."""
     if argv[:1] == ["check"]:
         return 1 if check() else 0
+    if len(argv) == 4 and argv[0] == "put" and argv[1] in PORTS:
+        return put(argv[1], argv[2], argv[3])
     if len(argv) >= 3 and argv[0] == "run" and argv[1] in PORTS:
         sudo = argv[2] == "--sudo"
         command = " ".join(argv[3:] if sudo else argv[2:])
         code, out = ssh(argv[1], command, sudo=sudo, timeout=600)
         sys.stdout.write(out)
         return code
-    print("uso: python3 bench/slice.py check | run <vm> [--sudo] <orden…>",
+    print("uso: python3 bench/slice.py check | run <vm> [--sudo] <orden…> | put <vm> <local> <remoto>",
           file=sys.stderr)
     return 2
 

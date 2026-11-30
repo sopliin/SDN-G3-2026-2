@@ -402,12 +402,7 @@ kill %1
 rm -rf /tmp/notas /tmp/web.log /tmp/notas.log
 ```
 
-> 💻 **DÓNDE — laptop (raíz del repo):**
-
-```bash
-# Desde campus-sdn/: devolver la configuración base de R4
-make r4-campaign-off
-```
+No hay nada que revertir: la configuración de R4 es la del Compose base.
 
 ## 5. Contingencia
 
@@ -454,8 +449,7 @@ curl -s -u karaf:karaf -X POST \
 ```bash
 # En srv2, restaurar la cadena R4
 cd /opt/campus-sdn/deploy/compose
-sudo docker compose -p campus-sdn \
-  -f srv2-platform.yml -f r4-campaign.yml \
+sudo docker compose -p campus-sdn -f srv2-platform.yml \
   up -d --no-build --no-deps monitor detection policies
 ```
 

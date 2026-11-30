@@ -16,7 +16,7 @@ IMAGES ?=
 
 .PHONY: help images-pull images-verify images-save images-load \
         ping deploy up down status venv test test-ip7 verify native-sync native-install \
-        native-skeleton native-test dhcp-probe slice-check env-pull r4-campaign-on r4-campaign-off bench-r4 bench-r1r2 \
+        native-skeleton native-test dhcp-probe slice-check env-pull slice-build bench-r4 bench-r1r2 \
         ldap-user ldap-list ldap-delete ldap-passwd operator operator-list
 
 help: ## Muestra los objetivos disponibles
@@ -186,17 +186,24 @@ slice-check: ## Acceso SSH y sudo a las 14 VMs con bench/slice.env (no cambia na
 env-pull: ## Recupera los .env reales de srv1–srv3 a deploy/env/ (600, sin imprimir valores)
 	python3 tools/pull_env.py
 
-R4_COMPOSE := cd /opt/campus-sdn/deploy/compose && docker compose -p campus-sdn
+# Imágenes propias construidas DENTRO de las VMs de plataforma desde este
+# repositorio (las VMs tienen salida a internet para pip). La imagen
+# anterior de cada servicio queda como :previous para revertir.
+OWN_SERVICES := portal iam registry monitor detection sensor_adapter incidents policies audit console controller_adapter
+SRC_TGZ := /tmp/campus-sdn-src.tgz
 
-r4-campaign-on: ## Cadena R4 de la campaña: solo en srv2 (override r4-campaign.yml), TTL 60 s
-	for n in srv2 srv3; do python3 bench/slice.py run $$n --sudo \
-	  "echo $$(base64 < deploy/compose/r4-campaign.yml | tr -d '\n') | base64 -d > /opt/campus-sdn/deploy/compose/r4-campaign.yml"; done
-	python3 bench/slice.py run srv2 --sudo '$(R4_COMPOSE) -f srv2-platform.yml -f r4-campaign.yml up -d --no-build --no-deps monitor detection policies'
-	python3 bench/slice.py run srv3 --sudo '$(R4_COMPOSE) -f srv3-platform.yml -f r4-campaign.yml up -d --no-build --no-deps policies && docker stop s2-monitor s2-detection s3-incidents'
-
-r4-campaign-off: ## Devuelve monitor, detección, incidentes y políticas a la configuración base
-	python3 bench/slice.py run srv2 --sudo '$(R4_COMPOSE) -f srv2-platform.yml up -d --no-build --no-deps monitor detection policies'
-	python3 bench/slice.py run srv3 --sudo '$(R4_COMPOSE) -f srv3-platform.yml up -d --no-build --no-deps monitor detection incidents policies'
+slice-build: ## Construye las imágenes propias en srv2 y srv3 desde este repositorio (anteriores → :previous)
+	COPYFILE_DISABLE=1 tar czf $(SRC_TGZ) --exclude=.venv --exclude=bench/results --exclude=docs \
+	  --exclude=deploy/images/bundles --exclude=deploy/env --exclude='*.env' --exclude=slice.yml \
+	  --exclude=__pycache__ --exclude=.pytest_cache .
+	for n in srv2 srv3; do \
+	  python3 bench/slice.py put $$n $(SRC_TGZ) $(SRC_TGZ) && \
+	  python3 bench/slice.py run $$n --sudo 'set -e; rm -rf /opt/campus-sdn/src; mkdir -p /opt/campus-sdn/src; \
+	    tar xzf $(SRC_TGZ) -C /opt/campus-sdn/src; cd /opt/campus-sdn/src; \
+	    for s in $(OWN_SERVICES); do \
+	      docker tag campus-sdn-$$s:latest campus-sdn-$$s:previous 2>/dev/null || true; \
+	      docker build -q -t campus-sdn-$$s:latest -f services/$$s/Dockerfile . ; done' || exit 1; \
+	done
 
 bench-r4: ## Campaña R4 en el slice (SLICE_SUDO_PASSWORD requerido)
 	python3 bench/r4_campaign.py

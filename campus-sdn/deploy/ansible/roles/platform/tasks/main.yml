@@ -176,6 +176,35 @@
         chdir: /opt/campus-sdn/deploy/compose
       tags: [platform]
 
+    # Cadena R4 activo-pasivo (docs/04-alta-disponibilidad.md §8): el
+    # `up` arranca Monitor, Detección e Incidentes en SRV-2 y SRV-3; el
+    # timer deja corriendo solo la del nodo con la VIP (≤ 5 s).
+    - name: Script de la cadena R4 activo-pasivo
+      ansible.builtin.copy:
+        src: "../../scripts/chain_ha.sh"
+        dest: /opt/campus-sdn/chain_ha.sh
+        mode: "0755"
+      when: ha_proxy_peer is defined
+      tags: [platform]
+
+    - name: Unidades systemd de la cadena R4
+      ansible.builtin.copy:
+        src: "../../systemd/{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        mode: "0644"
+      loop: [campus-sdn-chain-ha.service, campus-sdn-chain-ha.timer]
+      when: ha_proxy_peer is defined
+      tags: [platform]
+
+    - name: Timer de la cadena R4 activo y habilitado
+      ansible.builtin.systemd:
+        name: campus-sdn-chain-ha.timer
+        state: started
+        enabled: true
+        daemon_reload: true
+      when: ha_proxy_peer is defined
+      tags: [platform]
+
     - name: Permitir replicación PostgreSQL desde SRV-3
       ansible.builtin.shell: |
         docker exec -u postgres s3-postgres sh -c "grep -q '10.0.0.13/32' \$PGDATA/pg_hba.conf || echo 'host replication all 10.0.0.13/32 scram-sha-256' >> \$PGDATA/pg_hba.conf"

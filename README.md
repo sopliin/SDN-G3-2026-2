@@ -93,7 +93,7 @@ make slice-check                        # SSH y sudo en las 14 VMs (bench/slice.
 
 Criterios de salida de cada fase, contingencias y verificación del plano de control: [`runbooks/01`](campus-sdn/docs/runbooks/01-despliegue-del-slice.md), [`03`](campus-sdn/docs/runbooks/03-verificacion-del-plano-de-control.md) y [`04`](campus-sdn/docs/runbooks/04-perfil-base.md). Para dar de alta cuentas de comunidad, operadores y puestos, ver [`runbooks/06`](campus-sdn/docs/runbooks/06-administracion-de-identidades.md) (`make ldap-user`, `make operator`).
 
-**Actualizar un módulo:** cambia el código y ejecuta `make test`. Luego `rm -rf /tmp/campus-custom && make deploy TAGS=identity`, y después `make deploy TAGS=platform`, que recrea solo los contenedores cuya imagen cambió. HAProxy mantiene el servicio con la otra instancia mientras tanto.
+**Actualizar un módulo:** cambia el código y ejecuta `make test`. Luego `rm -rf /tmp/campus-custom && make deploy TAGS=identity`, y después `make deploy TAGS=platform`, que recrea solo los contenedores cuya imagen cambió. HAProxy mantiene el servicio con la otra instancia mientras tanto. Alternativa sin Docker en la laptop: `SLICE_SUDO_PASSWORD=… make slice-build` construye las imágenes dentro de srv2 y srv3 desde el repositorio (deja la anterior como `:previous`); luego `make deploy TAGS=platform`.
 
 ## 5. Pruebas automatizadas
 
@@ -139,9 +139,7 @@ La guía paso a paso está en [`campus-sdn/docs/pruebas/08-demostracion-en-vivo.
 ## 7. Mediciones (cifras de la rúbrica)
 
 ```bash
-make r4-campaign-on                          # cadena R4 en una instancia, TTL 60 s
-SLICE_SUDO_PASSWORD=… make bench-r4          # → bench/results/<fecha>-r4/
-make r4-campaign-off
+SLICE_SUDO_PASSWORD=… make bench-r4          # → bench/results/<fecha>-r4/ (umbrales y TTL 60 s del Compose base)
 SLICE_SUDO_PASSWORD=… make bench-r1r2        # → bench/results/<fecha>-r1r2/
 ```
 

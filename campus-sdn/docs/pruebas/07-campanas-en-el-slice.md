@@ -46,7 +46,7 @@ Con `MITIGATION_TTL_S=300` cada ensayo de R4 espera hasta cinco minutos a que la
 
 | Precondición | Orden |
 |---|---|
-| Cadena R4 solo en srv2, muestreo a 1 s, umbrales (piso 1000 pps, 2 ventanas, rearme 5, sin umbral crítico) y TTL 60 s | `make r4-campaign-on`: override [`deploy/compose/r4-campaign.yml`](../../deploy/compose/r4-campaign.yml) sobre el Compose de cada servidor, sin reemplazar sus archivos; `make r4-campaign-off` lo revierte |
+| Cadena R4 activa en una sola instancia (la del nodo con la VIP), ventana de 2 s, piso de 30 000 pps, 2 ventanas, rearme 5, sin umbral crítico y TTL 60 s | vienen en el Compose base ([`s2-observability.yml`](../../deploy/compose/s2-observability.yml), [`s3-services.yml`](../../deploy/compose/s3-services.yml)); `chain_ha.sh` (timer del rol `platform`) deja la cadena solo en el nodo con la VIP |
 | h4 con confianza 60 | `make skeleton` (h4 ya está en `SKELETON_SERVERS`); agrega una sola regla en SW6 |
 | Hosts y VIP aprendidos por ONOS | `arping` desde cada host; la VIP con un ARP gratuito desde el servidor que la tiene. Si nadie llega al portal tras una reconexión del control, reactivar `org.onosproject.proxyarp` (plan de HA, CP-8) |
 | hping3, iperf3, arping | rol `base`, etiqueta `bench` |
@@ -55,7 +55,7 @@ Con `MITIGATION_TTL_S=300` cada ensayo de R4 espera hasta cinco minutos a que la
 | Todos los servicios consumen del bus (`rabbitmqctl list_queues name messages consumers` en srv1: ninguna cola con 0 consumidores ni mensajes atascados) | reiniciar el contenedor que perdió su consumidor (plan de HA, SV-9) |
 | Operador de pruebas | `ADM-BENCH` (network_admin), alta de emergencia registrada en el runbook 06 §3 |
 
-Un `docker compose up` del despliegue sin el override devuelve los servicios a su configuración base: después de un redespliegue, repetir `make r4-campaign-on`.
+Un redespliegue (`make deploy TAGS=platform`) conserva esta configuración: no hay override que reaplicar.
 
 ## 3. Ejecución
 

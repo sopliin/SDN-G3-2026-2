@@ -1,4 +1,7 @@
 # S2 — Observabilidad: Monitor, Detección, Prometheus y Grafana.
+# Monitor, Detección e Incidentes forman la cadena R4 activo-pasivo: se
+# levantan en SRV-2 y SRV-3 y chain_ha.sh (timer de 5 s, rol platform)
+# deja corriendo solo la del nodo que tiene la VIP.
 # El espejo (Suricata + sensor_adapter) se incluye desde mirror.yml:
 # en SRV-2/3 queda inactivo hasta que el espejo se distribuya; en SRV-1
 # el archivo mirror.yml se incluye directamente con la NIC real.
@@ -17,7 +20,14 @@ services:
       # Lecturas I7 protegidas (require_permission): sin IAM_URL authz
       # queda en modo prototipo y deja pasar todo (medido 2026-11-24).
       IAM_URL: ${IAM_URL:-http://iam:8001}
-      SAMPLE_INTERVAL_S: "5"
+      # Adaptador I2 del propio servidor (I2_URL del .env.srvN).
+      I2_URL: ${I2_URL:-}
+      # Servidores protegidos por R4: h4, servidor web de la intranet.
+      MONITOR_TARGETS: ${R4_MONITOR_TARGETS:-10.0.0.104}
+      # Ventana de 2 s: incluye al menos un sondeo de los contadores de
+      # regla de ONOS (cada 1 s); con 1 s la regla del atacante a veces
+      # no se refrescaba y no se atribuía (medido 2026-11-27).
+      SAMPLE_INTERVAL_S: "2"
     ports:
       - "${SERVICE_BIND_IP:-0.0.0.0}:8003:8003"
     healthcheck:
@@ -37,7 +47,15 @@ services:
       # Lecturas I7 protegidas (require_permission): sin IAM_URL authz
       # queda en modo prototipo y deja pasar todo (medido 2026-11-24).
       IAM_URL: ${IAM_URL:-http://iam:8001}
+      # Piso sobre el pico legítimo medido (30 descargas simultáneas:
+      # hasta 20 k pps hacia h4; un flood de un equipo, 58–116 k pps;
+      # 2026-11-27). Dos ventanas seguidas para alertar, cinco normales
+      # para rearmar; sin umbral crítico: la respuesta siempre es meter.
       DETECTION_SIGMA: "5"
+      DETECTION_MIN_PPS: "30000"
+      DETECTION_CONSECUTIVE: "2"
+      DETECTION_CLEAR: "5"
+      DETECTION_CRITICAL_PPS: "0"
     ports:
       - "${SERVICE_BIND_IP:-0.0.0.0}:8004:8004"
     healthcheck:

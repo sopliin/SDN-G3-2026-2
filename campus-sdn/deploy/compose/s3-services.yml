@@ -35,7 +35,10 @@ services:
       # (require_permission); sin IAM_URL quedarían en modo de pruebas.
       IAM_URL: ${IAM_URL:-http://iam:8001}
       RATE_LIMIT_PPS: "1000"
-      MITIGATION_TTL_S: "300"
+      # Vigencia de la regla 1000 (hard_timeout): al vencer, el Monitor
+      # libera el meter y cierra el incidente; si el ataque sigue, la
+      # detección rearmada abre uno nuevo.
+      MITIGATION_TTL_S: "60"
       # Directorio académico y motor de reglas en bd_politicas (SRV-2),
       # la misma base del IAM; sin estas variables el servicio usa el
       # almacén en memoria.
