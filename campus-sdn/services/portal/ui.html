@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal cautivo · Red del campus</title>
+<style>
+:root{color-scheme:light;--bg:#fcfcfc;--card:#fff;--ink:#1c2526;--mute:#5c6869;--line:#dde2e2;--blue:#0f6e68;--ok:#16794c;--bad:#b3261e}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:30rem;margin:0 auto;padding:1.5rem 1rem}
+.help{display:none}
+.art{display:none;width:11rem;max-width:100%;margin:1rem auto;color:var(--blue)}
+.on .art{display:block;animation:pop .4s ease-out}.on .help{display:none}
+@keyframes pop{from{opacity:0;transform:scale(.85)}}
+@media(prefers-reduced-motion:reduce){.on .art{animation:none}}
+@media(min-width:52rem){
+main{max-width:none;min-height:100vh;padding:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+header{background:#e8f4ee;border-right:1px solid #cfe3d8;display:flex;flex-direction:column;justify-content:center;padding:3rem clamp(2rem,5vw,5rem)}
+header h1{font-size:2.75rem;line-height:1.15}header p{font-size:1.1rem}
+main>div{width:100%;max-width:38rem;margin:auto;padding:2rem}
+.help{display:block;border-top:1px solid var(--line);margin-top:2rem}
+.help dt{font-weight:600;margin-top:1.25rem}.help dd{margin:.2rem 0 0;color:var(--mute)}}
+.pass{position:relative}.pass input{padding-right:6rem!important}
+.pass button{position:absolute;right:.3rem;top:50%;transform:translateY(-50%);width:auto;margin:0;padding:.35rem .6rem;background:transparent;color:var(--blue)}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem;margin:0 0 .5rem}p{margin:.25rem 0;color:var(--mute)}
+.path{display:flex;align-items:center;gap:.5rem;margin:1rem 0;font-size:.85rem}
+.path i{flex:1;border-top:2px dashed var(--line)}
+.on .path i{border-top:2px solid var(--ok)}.on #net{color:var(--ok);font-weight:600}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+fieldset{display:grid;gap:.4rem;border:0;padding:0;margin:0}legend{font-weight:600;margin-bottom:.4rem}
+.opt{display:flex;gap:.6rem;align-items:center;border:1px solid var(--line);border-radius:8px;padding:.6rem .75rem;margin:0;font-weight:400}
+.opt:has(:checked){border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+label{display:block;margin:.8rem 0 .25rem;font-weight:600}
+input:not([type=radio]),select{width:100%;font:inherit;padding:.65rem;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}
+select option{color:#000}
+button{font:inherit;font-weight:600;width:100%;margin-top:1rem;padding:.7rem;border:0;border-radius:8px;background:var(--blue);color:var(--card);cursor:pointer}
+button.alt{background:transparent;color:var(--blue);border:1px solid var(--line)}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#msg{border-left:4px solid var(--bad);background:var(--card);padding:.7rem 1rem;margin-bottom:1rem;color:var(--ink)}
+#msg.ok{border-color:var(--ok)}
+summary{cursor:pointer;color:var(--mute)}pre{overflow:auto;font-size:.75rem}
+</style></head><body><main>
+<header>
+<h1>Red del campus</h1>
+<p id="lead">Inicia sesión para conectarte</p>
+<div class="path"><span>Tu equipo</span><i></i><span id="net">Sin acceso a la red</span></div>
+<svg class="art" viewBox="0 0 160 130" role="img" aria-label="Conexión establecida" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M52 36a40 40 0 0 1 56 0M64 49a22 22 0 0 1 32 0"/><circle cx="80" cy="62" r="3" fill="currentColor"/>
+<rect x="38" y="74" width="84" height="40" rx="6" fill="#fff"/><path d="M26 122h108"/>
+<circle cx="122" cy="74" r="18" fill="#16794c" stroke="none"/><path d="m113 74 6 6 12-12" stroke="#fff"/>
+</svg>
+<dl class="help">
+<dt>Comunidad universitaria</dt><dd>Usa tu usuario y contraseña institucionales.</dd>
+<dt>Personal de operación</dt><dd>Ten a mano tu aplicación autenticadora para el código de verificación.</dd>
+<dt>Invitado</dt><dd>Crea una cuenta temporal de 24 horas y luego conéctate.</dd>
+</dl>
+</header>
+<div>
+<div id="msg" role="alert" hidden></div>
+
+<section id="access">
+<form id="login">
+<fieldset><legend>Ingresa como</legend>
+<label class="opt"><input type="radio" name="population" value="university" checked>Comunidad universitaria</label>
+<label class="opt"><input type="radio" name="population" value="operations">Personal de operación</label>
+<label class="opt"><input type="radio" name="population" value="guest">Invitado</label>
+</fieldset>
+<label for="u">Usuario</label><input id="u" name="username" autocomplete="username" autocapitalize="none" required>
+<label for="p">Contraseña</label><div class="pass"><input id="p" name="password" type="password" autocomplete="current-password" required><button type="button" id="see" aria-controls="p">Mostrar</button></div>
+<div id="totp-row" style="display:none">
+<label for="t">Código de verificación</label><input id="t" name="totp" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+<p>Escribe los 6 dígitos de tu aplicación autenticadora.</p>
+</div>
+<button>Conectarme</button>
+<button type="button" class="alt" id="register" hidden>Crear cuenta de invitado (24 h)</button>
+</form>
+</section>
+
+<div id="session" hidden>
+<section><h2>Estás conectado</h2><p id="who"></p>
+<div id="token-row" hidden>
+<label for="tk">Token para la consola de gestión</label>
+<input id="tk" type="password" readonly autocomplete="off">
+<button type="button" id="copy">Copiar token</button>
+<p>No lo compartas ni lo muestres en capturas.</p>
+</div><button class="alt" id="logout">Cerrar sesión</button></section>
+<section id="elevate"><details><summary>Solicitar acceso a un recurso restringido</summary>
+<form id="elevation">
+<label for="r">Recurso</label><select id="r" name="resource_id"><option value="lab-projects">Nube privada del laboratorio</option></select>
+<label for="d">Duración</label><select id="d" name="ttl_s"><option value="86400">1 día</option><option value="604800">1 semana</option><option value="10368000">4 meses</option><option value="15552000">6 meses</option></select>
+<label for="m">Motivo</label><input id="m" name="reason" placeholder="Proyecto del curso" required>
+<button>Enviar solicitud</button>
+</form></details></section>
+</div>
+
+<details><summary>Detalle técnico</summary><pre id="result"></pre></details>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const form = $('login'), totp = $('totp-row');
+const ROLES = {academic:'Académico', it_specialist:'Especialista de TI', network_admin:'Administrador de red', super_admin:'Superadministrador', guest:'Invitado'};
+let current = null;
+try { current = JSON.parse(sessionStorage.getItem('sdn')); } catch {}
+
+function say(text, ok) { $('msg').textContent = text; $('msg').className = ok ? 'ok' : ''; $('msg').hidden = !text; }
+function save(value) {
+  current = value;
+  try { value ? sessionStorage.setItem('sdn', JSON.stringify(value)) : sessionStorage.removeItem('sdn'); } catch {}
+  render();
+}
+function render() {
+  const on = !!current, net = on && current.applied;
+  $('access').hidden = on; $('session').hidden = !on;
+  document.body.className = net ? 'on' : '';
+  $('net').textContent = net ? 'Conectado a la red' : 'Sin acceso a la red';
+  $('lead').textContent = on ? 'Sesión iniciada' : 'Inicia sesión para conectarte';
+  const operator = on && current.population === 'operations';
+  $('token-row').hidden = !operator;
+  $('tk').value = operator ? current.token : '';
+  if (!on) return;
+  $('session').querySelector('h2').textContent = net ? 'Estás conectado' : 'Falta habilitar la red';
+  $('who').textContent = current.user + ', perfil ' + (ROLES[current.role] || current.role) +
+    (net ? '' : '. Tu identidad es válida, pero la red no aplicó el acceso. Cierra sesión e intenta otra vez.');
+  $('elevate').hidden = current.population !== 'university';
+}
+async function post(path, body, button) {
+  button.disabled = true; say('');
+  try {
+    const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    const data = await r.json().catch(() => ({}));
+    $('result').textContent = JSON.stringify({status:r.status, body:{...data, ...(data.session && {session:'(oculto)'})}}, null, 2);
+    return {status:r.status, ok:r.ok, data};
+  } catch { return {status:0, ok:false, data:{}}; }
+  finally { button.disabled = false; }
+}
+const ERRORS = {0:'No se pudo contactar al portal. Revisa tu conexión.', 403:'Esta cuenta no puede ingresar desde este equipo.', 503:'El servicio no está disponible. Intenta en unos minutos.'};
+function resetTotp() { totp.style.display = 'none'; $('t').value = ''; $('t').required = false; }
+
+form.onchange = e => {
+  if (e.target.name === 'population') { resetTotp(); say(''); $('register').hidden = e.target.value !== 'guest'; }
+};
+$('u').oninput = resetTotp;
+function showPassword(visible) { $('p').type = visible ? 'text' : 'password'; $('see').textContent = visible ? 'Ocultar' : 'Mostrar'; }
+$('see').onclick = () => showPassword($('p').type === 'password');
+
+form.onsubmit = async e => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(form));
+  if (!body.totp) delete body.totp;
+  const r = await post('/login', body, e.submitter || form.querySelector('button:not([type])'));
+  if (r.ok && r.data.totp_required) { totp.style.display = 'block'; $('t').required = true; $('t').focus(); return; }
+  if (r.ok && r.data.session) {
+    save({token:r.data.session, user:body.username, population:body.population,
+          role:r.data.profile_or_role, applied:r.data.network?.status === 'applied'});
+    form.reset(); resetTotp(); showPassword(false); $('register').hidden = true; return;
+  }
+  say(ERRORS[r.status] || 'No pudimos verificar tus datos. Revísalos. Tras varios intentos fallidos, espera unos minutos.');
+};
+$('register').onclick = async e => {
+  if (!form.reportValidity()) return;
+  const r = await post('/guest-register', {username:$('u').value, password:$('p').value}, e.target);
+  r.data.status === 'registered' ? say('Cuenta creada. Ahora pulsa Conectarme.', true)
+                                 : say(ERRORS[r.status] || 'No se pudo crear la cuenta.');
+};
+$('copy').onclick = async () => {
+  const field = $('tk');
+  let copied = false;
+  try { await navigator.clipboard.writeText(field.value); copied = true; }
+  catch {
+    // El portal va por HTTP: sin contexto seguro no existe navigator.clipboard
+    field.type = 'text'; field.select();
+    copied = document.execCommand('copy');
+    if (copied) field.type = 'password';
+  }
+  say(copied ? 'Token copiado.' : 'Copia el token seleccionado con Ctrl+C.', copied);
+};
+$('logout').onclick = async e => {
+  const r = await post('/logout', {session:current.token}, e.target);
+  if (r.ok) { save(null); say('Sesión cerrada.', true); }
+  else if (r.status === 401) { save(null); say('La sesión ya no era válida. Ingresa de nuevo.'); }
+  else say(ERRORS[r.status] || 'No se pudo cerrar la sesión.');
+};
+$('elevation').onsubmit = async e => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target));
+  const r = await post('/elevation', {...body, ttl_s:Number(body.ttl_s), session:current.token}, e.submitter);
+  r.ok ? say('Solicitud enviada.', true) : say(ERRORS[r.status] || 'No se pudo registrar la solicitud.');
+};
+render();
+</script></body></html>

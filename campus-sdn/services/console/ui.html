@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consola de gestión · Red del campus</title>
+<style>
+:root{color-scheme:light;--bg:#fcfcfc;--card:#fff;--ink:#1c2526;--mute:#5c6869;--line:#dde2e2;--blue:#0f6e68;--side:#e8f4ee;--sideline:#cfe3d8;--ok:#16794c;--bad:#b3261e;--warn:#8a5a00}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;display:grid;grid-template-columns:15rem minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);border-right:1px solid var(--sideline);padding:1.5rem 1rem;position:sticky;top:0;height:100vh;overflow:auto}
+aside h1{font-size:1.15rem;margin:0 0 .15rem}aside p{margin:0 0 1.25rem;color:var(--mute);font-size:.85rem}
+nav{display:grid;gap:.15rem}
+nav a{display:block;padding:.5rem .7rem;border-radius:8px;color:var(--ink);text-decoration:none}
+nav a:hover{background:#d7ebe0}nav a[aria-current=page]{background:var(--blue);color:#fff;font-weight:600}
+main{padding:1.5rem clamp(1rem,3vw,2.5rem);max-width:70rem;width:100%}
+h2{font-size:1.4rem;margin:0 0 .25rem}h3{font-size:1.05rem;margin:0 0 .5rem}.lead{color:var(--mute);margin:0 0 1.25rem}
+.session{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.9rem 1rem;margin-bottom:1rem}
+.session label{flex:1 1 16rem;margin:0}.session .state{flex:0 0 auto;align-self:center;font-size:.85rem;color:var(--mute)}
+.session.need{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1.1rem 1.25rem;margin-bottom:1rem}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:1rem;align-items:start}
+label{display:block;font-weight:600;margin:.7rem 0 .25rem;font-size:.9rem}
+input,select,textarea{width:100%;font:inherit;padding:.55rem .65rem;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit}
+textarea{font:13px/1.45 ui-monospace,Consolas,monospace;resize:vertical}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
+button{font:inherit;font-weight:600;padding:.5rem .95rem;border:1px solid var(--blue);border-radius:8px;background:var(--blue);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--blue);border-color:var(--line)}
+button.link{padding:.15rem .45rem;border:0;background:transparent;color:var(--blue)}
+button.link.danger{color:var(--bad)}button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{text-align:left;color:var(--mute);font-weight:600;border-bottom:2px solid var(--line);padding:.4rem .5rem;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:.45rem .5rem;vertical-align:top}
+td.empty{color:var(--mute);text-align:center;padding:1.2rem}
+td.actions{white-space:nowrap;text-align:right}
+.tag{display:inline-block;padding:.05rem .5rem;border-radius:99px;font-size:.8rem;font-weight:600;background:#eceff0;color:var(--mute)}
+.tag.ok{background:#e1f3ea;color:var(--ok)}.tag.bad{background:#fbe7e5;color:var(--bad)}.tag.warn{background:#fdf0d5;color:var(--warn)}
+#msg{border-left:4px solid var(--bad);background:var(--card);padding:.65rem 1rem;margin-bottom:1rem;border-radius:0 8px 8px 0}
+#msg.ok{border-color:var(--ok)}
+.secret{border:1px solid var(--warn);background:#fffaf0;border-radius:8px;padding:.8rem 1rem;margin-top:.9rem}
+.secret p{margin:0 0 .5rem}
+details pre,pre.out{white-space:pre-wrap;word-break:break-word;background:#f3f5f5;border-radius:8px;padding:.7rem;font-size:.8rem;margin:.5rem 0 0;max-height:18rem;overflow:auto}
+tr.panel td{background:#f6faf8}
+.inline{display:flex;gap:.6rem;flex-wrap:wrap;align-items:end}.inline>div{flex:1 1 10rem}.inline label{margin-top:0}
+@media(max-width:56rem){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--sideline)}nav{display:flex;overflow-x:auto}nav a{white-space:nowrap}.cols{grid-template-columns:1fr}}
+</style></head><body>
+<aside>
+<h1>Consola de gestión</h1><p>Red del campus</p>
+<nav aria-label="Secciones">
+<a href="#alertas">Alertas</a><a href="#operadores">Operadores</a><a href="#puestos">Puestos de trabajo</a>
+<a href="#directorio">Directorio institucional</a><a href="#reglas">Reglas de acceso</a>
+<a href="#elevaciones">Elevaciones</a><a href="#decisiones">Decisiones</a>
+</nav>
+</aside>
+<main>
+<div class="session" id="session-bar">
+<label for="tok">Token de sesión<input id="tok" type="password" autocomplete="off" placeholder="Pégalo desde el portal (Copiar token)"></label>
+<button id="tok-save" type="button">Usar token</button>
+<button id="tok-clear" type="button" class="alt" hidden>Salir</button>
+<span class="state" id="tok-state">Sin sesión</span>
+</div>
+<div id="msg" role="status" hidden></div>
+
+<section id="s-alertas" hidden>
+<h2>Alertas</h2><p class="lead">Anomalías, incidentes y cambios de dispositivos. Se actualiza solo cada 10 segundos.</p>
+<div class="card"><div class="tablewrap"><table id="t-alertas"><thead><tr><th>Tipo</th><th>Hora</th><th>Detalle</th></tr></thead><tbody></tbody></table></div>
+<div class="row"><button type="button" class="alt" data-reload="alertas">Actualizar</button></div></div>
+</section>
+
+<section id="s-operadores" hidden>
+<h2>Operadores</h2><p class="lead">Cuentas del personal que gestiona la red. Quién puede crear cada rol lo decide el IAM.</p>
+<div class="cols">
+<div class="card"><div class="tablewrap"><table id="t-operadores"><thead><tr><th>Usuario</th><th>Rol</th><th></th></tr></thead><tbody></tbody></table></div></div>
+<div class="card"><h3>Crear o actualizar</h3>
+<label for="op-user">Usuario</label><input id="op-user" autocomplete="off">
+<label for="op-pass">Contraseña</label><input id="op-pass" type="password" autocomplete="new-password">
+<label for="op-role">Rol</label>
+<select id="op-role"><option value="it_specialist">Especialista de TI</option><option value="network_admin">Administrador de red</option><option value="super_admin">Superadministrador</option></select>
+<div class="row"><button type="button" id="op-create">Crear operador</button><button type="button" id="op-update" class="alt">Actualizar</button></div>
+<div class="secret" id="op-secret" hidden><p><strong>Guarda este enlace en la aplicación autenticadora ahora.</strong> No se vuelve a mostrar.</p>
+<input id="op-uri" readonly><div class="row"><button type="button" id="op-copy" class="alt">Copiar enlace</button></div></div>
+</div></div>
+</section>
+
+<section id="s-puestos" hidden>
+<h2>Puestos de trabajo</h2><p class="lead">Cada equipo se identifica por su dirección MAC. La clase define qué tipo de usuario puede ingresar desde él.</p>
+<div class="cols">
+<div class="card"><div class="tablewrap"><table id="t-puestos"><thead><tr><th>MAC</th><th>Puesto</th><th>Host</th><th>Clase</th><th></th></tr></thead><tbody></tbody></table></div></div>
+<div class="card"><h3>Crear o actualizar</h3>
+<label for="ws-mac">Dirección MAC</label><input id="ws-mac" placeholder="FA:16:3E:00:00:00">
+<label for="ws-label">Puesto</label><input id="ws-label" placeholder="PC1">
+<label for="ws-host">Host</label><input id="ws-host" placeholder="h1">
+<label for="ws-class">Clase</label>
+<select id="ws-class"><option value="academic">Académico e invitados</option><option value="operations">Operación</option></select>
+<div class="row"><button type="button" id="ws-save">Guardar puesto</button></div></div></div>
+</section>
+
+<section id="s-directorio" hidden>
+<h2>Directorio institucional</h2><p class="lead">Cuentas LDAP que consulta RADIUS. En producción las administra la universidad; aquí es el directorio simulado del prototipo.</p>
+<div class="cols">
+<div class="card"><div class="tablewrap"><table id="t-directorio"><thead><tr><th>Usuario</th><th>Nombre</th><th></th></tr></thead><tbody></tbody></table></div></div>
+<div class="card"><h3>Crear o cambiar contraseña</h3>
+<label for="idp-uid">Usuario</label><input id="idp-uid" placeholder="USR-2000">
+<label for="idp-cn">Nombre</label><input id="idp-cn" placeholder="Usuario 2000">
+<label for="idp-pass">Contraseña</label><input id="idp-pass" type="password" autocomplete="new-password">
+<div class="row"><button type="button" id="idp-create">Crear cuenta</button><button type="button" id="idp-passwd" class="alt">Cambiar contraseña</button></div></div></div>
+</section>
+
+<section id="s-reglas" hidden>
+<h2>Reglas de acceso</h2><p class="lead">Una regla afecta a toda la comunidad. Valídala y previsualiza su impacto antes de crearla.</p>
+<div class="card"><div class="tablewrap"><table id="t-reglas"><thead><tr><th>ID</th><th>Nombre</th><th>Efecto</th><th>Prioridad</th><th>Estado</th></tr></thead><tbody></tbody></table></div></div>
+<div class="card"><h3>Nueva regla</h3>
+<label for="rule-dsl">Definición</label>
+<textarea id="rule-dsl" rows="9">permit P03 "Nube privada del laboratorio"
+  priority 100
+  resource academic_service:lab-projects
+  when subject.employee_type = "student"
+   and subject.department = "telecom"
+   and subject.cycle = 8
+   and "SDN" in subject.courses
+   and context.building = "V"
+  from 2026-08-01 to 2026-12-31</textarea>
+<div class="row"><button type="button" class="alt" id="rule-validate">Validar</button><button type="button" class="alt" id="rule-preview">Previsualizar impacto</button><button type="button" id="rule-create">Crear regla</button></div>
+<pre class="out" id="rule-out" hidden></pre></div>
+</section>
+
+<section id="s-elevaciones" hidden>
+<h2>Elevaciones</h2><p class="lead">Solicitudes de acceso temporal a recursos restringidos.</p>
+<div class="card"><div class="tablewrap"><table id="t-elevaciones"><thead><tr><th>Solicitante</th><th>Recurso</th><th>Duración</th><th>Estado</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="row"><button type="button" class="alt" data-reload="elevaciones">Actualizar</button></div></div>
+</section>
+
+<section id="s-decisiones" hidden>
+<h2>Decisiones</h2><p class="lead">Registro de por qué se permitió o negó cada acceso.</p>
+<div class="card"><h3>Ingreso a la red</h3><div class="tablewrap"><table id="t-dnet"><thead><tr><th>Hora</th><th>Usuario</th><th>Acción</th><th>Permiso</th><th>Decisión</th><th>Motivos</th></tr></thead><tbody></tbody></table></div></div>
+<div class="card"><h3>Recursos restringidos</h3><div class="tablewrap"><table id="t-dres"><thead><tr><th>Hora</th><th>Usuario</th><th>Permiso</th><th>Recurso</th><th>Resultado</th><th>Regla</th><th>Prioridad</th></tr></thead><tbody></tbody></table></div>
+<div class="row"><button type="button" class="alt" data-reload="decisiones">Actualizar</button></div></div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const ROLES = {it_specialist:'Especialista de TI', network_admin:'Administrador de red', super_admin:'Superadministrador'};
+const CLASSES = {academic:'Académico e invitados', operations:'Operación'};
+const STATUS = {pending:'Pendiente', approved:'Aprobada', rejected:'Rechazada', revoked:'Revocada', expired:'Vencida'};
+const DECISION = {permit:['Permitido','ok'], allow:['Permitido','ok'], deny:['Denegado','bad'], step_up:['Segundo factor','warn']};
+const ERR = {401:'La sesión no es válida o venció. Ingresa de nuevo en el portal y pega el token.',
+  403:'Tu rol no tiene permiso para esta acción.', 503:'El servicio no está disponible. Intenta en unos minutos.'};
+let token = '';
+try { token = sessionStorage.getItem('sdn-console') || ''; } catch {}
+
+function say(text, ok) { const m = $('msg'); m.textContent = text || ''; m.className = ok ? 'ok' : ''; m.hidden = !text; }
+function node(tag, text, cls) { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
+function tag(text, kind) { return node('span', text, 'tag' + (kind ? ' ' + kind : '')); }
+function btn(text, fn, cls) { const b = node('button', text, cls); b.type = 'button'; b.onclick = fn; return b; }
+function danger(label, action) {
+  let armed = false, timer;
+  const b = btn(label, () => {
+    if (!armed) { armed = true; b.textContent = '¿Seguro?'; timer = setTimeout(() => { armed = false; b.textContent = label; }, 3000); return; }
+    clearTimeout(timer); action();
+  }, 'link danger');
+  return b;
+}
+function when(t) {
+  if (t == null || t === '') return '';
+  const d = typeof t === 'number' ? new Date(t < 1e12 ? t * 1000 : t) : new Date(t);
+  return isNaN(d) ? String(t) : d.toLocaleString('es-PE', {dateStyle:'short', timeStyle:'medium'});
+}
+function span(s) {
+  if (!s) return '';
+  const d = s / 86400;
+  return d >= 60 ? Math.round(d / 30) + ' meses' : d === 1 ? '1 día' : d % 7 === 0 && d >= 7 ? d / 7 + (d === 7 ? ' semana' : ' semanas') : Math.round(d) + ' días';
+}
+function decisionTag(v) {
+  const key = String(v || '').toLowerCase(), known = DECISION[key];
+  return known ? tag(known[0], known[1]) : tag(v || '');
+}
+function fill(id, rows, empty) {
+  const body = $(id).querySelector('tbody'); body.replaceChildren();
+  if (!rows.length) { const td = body.insertRow().insertCell(); td.colSpan = 9; td.className = 'empty'; td.textContent = empty; return; }
+  for (const r of rows) {
+    const tr = body.insertRow();
+    r.forEach((v, i) => { const td = tr.insertCell(); if (v instanceof Node) td.append(v); else td.textContent = v ?? ''; if (v instanceof HTMLElement && v.tagName === 'SPAN' && v.dataset.actions) td.className = 'actions'; });
+  }
+}
+function actions(...buttons) { const s = node('span'); s.dataset.actions = '1'; s.append(...buttons); return s; }
+
+async function api(path, method = 'GET', body = null) {
+  const opts = {method, headers: {'X-Session': token}};
+  if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  let r;
+  try { r = await fetch(path, opts); } catch { throw new Error('No se pudo contactar a la consola. Revisa tu conexión.'); }
+  let data = {}; try { data = await r.json(); } catch {}
+  if (!r.ok) throw new Error(ERR[r.status] || ('No se pudo completar (' + r.status + (data.detail ? ': ' + data.detail : '') + ').'));
+  return data;
+}
+async function run(fn) { say(''); try { await fn(); } catch (e) { say(e.message); } }
+
+const loaders = {
+  alertas: async () => {
+    const d = await api('/alerts');
+    fill('t-alertas', d.alerts.map(a => {
+      const det = node('details'); det.append(node('summary', 'Ver'), node('pre', JSON.stringify(a, null, 2)));
+      return [a.type || '', when(a.ts || a.timestamp || a.occurred_at), det];
+    }), 'Sin alertas por ahora.');
+  },
+  operadores: async () => {
+    const d = await api('/admin/operators');
+    fill('t-operadores', d.operators.map(o => [o.username, ROLES[o.role] || o.role, actions(
+      btn('Editar', () => { $('op-user').value = o.username; $('op-role').value = o.role; $('op-pass').focus(); }, 'link'),
+      danger('Eliminar', () => run(async () => { await api('/admin/operators/' + encodeURIComponent(o.username), 'DELETE'); say('Operador eliminado.', true); await loaders.operadores(); })))]),
+      'No hay operadores.');
+  },
+  puestos: async () => {
+    const d = await api('/admin/workstations');
+    fill('t-puestos', Object.entries(d.workstations).map(([mac, w]) => [mac, w.label || '', w.host || '', CLASSES[w.class] || w.class || '', actions(
+      btn('Editar', () => { $('ws-mac').value = mac; $('ws-label').value = w.label || ''; $('ws-host').value = w.host || ''; $('ws-class').value = w.class || 'academic'; }, 'link'),
+      danger('Eliminar', () => run(async () => { await api('/admin/workstations/' + encodeURIComponent(mac), 'DELETE'); say('Puesto eliminado.', true); await loaders.puestos(); })))]),
+      'No hay puestos registrados.');
+  },
+  directorio: async () => {
+    const d = await api('/admin/idp/users');
+    fill('t-directorio', d.users.map(u => [u.uid, u.cn || '', actions(
+      btn('Editar', () => { $('idp-uid').value = u.uid; $('idp-cn').value = u.cn || ''; $('idp-pass').focus(); }, 'link'),
+      danger('Eliminar', () => run(async () => { await api('/admin/idp/users/' + encodeURIComponent(u.uid), 'DELETE'); say('Cuenta eliminada.', true); await loaders.directorio(); })))]),
+      'No hay cuentas.');
+  },
+  reglas: async () => {
+    const d = await api('/admin/rules');
+    fill('t-reglas', d.rules.map(r => [r.rule_id || '', r.name || '', r.effect === 'permit' ? tag('Permite', 'ok') : r.effect === 'deny' ? tag('Deniega', 'bad') : r.effect || '', r.priority ?? '', r.status || '']), 'No hay reglas.');
+  },
+  elevaciones: async () => {
+    const d = await api('/admin/elevations');
+    const body = $('t-elevaciones').querySelector('tbody'); body.replaceChildren();
+    if (!d.elevations.length) { fill('t-elevaciones', [], 'No hay solicitudes.'); return; }
+    const refresh = () => run(loaders.elevaciones);
+    for (const e of d.elevations) {
+      const tr = body.insertRow();
+      const panel = body.insertRow(); panel.className = 'panel'; panel.hidden = true;
+      const kind = e.status === 'approved' ? 'ok' : (e.status === 'rejected' || e.status === 'revoked') ? 'bad' : e.status === 'pending' ? 'warn' : '';
+      [e.identity_id || '', e.resource_id || '', span(e.ttl_s), tag(STATUS[e.status] || e.status || '', kind)].forEach(v => { const td = tr.insertCell(); v instanceof Node ? td.append(v) : (td.textContent = v); });
+      const act = tr.insertCell(); act.className = 'actions';
+      act.append(btn('Aprobar', () => { panel.hidden = !panel.hidden; }, 'link'),
+        danger('Rechazar', () => run(async () => { await api('/admin/elevations/' + e.elevation_id + '/reject', 'POST', {reason: 'rechazada'}); say('Solicitud rechazada.', true); await loaders.elevaciones(); })),
+        danger('Revocar', () => run(async () => { await api('/admin/elevations/' + e.elevation_id + '/revoke', 'POST', {reason: 'revocada'}); say('Acceso revocado.', true); await loaders.elevaciones(); })));
+      const pc = panel.insertCell(); pc.colSpan = 5;
+      const box = node('div', null, 'inline');
+      box.innerHTML = '<div><label>Duración</label><select><option value="86400">1 día</option><option value="604800">1 semana</option><option value="10368000">4 meses</option><option value="15552000">6 meses</option></select></div><div><label>Motivo</label><input value="Aprobada"></div>';
+      const sel = box.querySelector('select'), why = box.querySelector('input');
+      if ([...sel.options].some(o => Number(o.value) === e.ttl_s)) sel.value = String(e.ttl_s);
+      box.append(btn('Confirmar aprobación', () => run(async () => { await api('/admin/elevations/' + e.elevation_id + '/approve', 'POST', {ttl_s: Number(sel.value), reason: why.value}); say('Solicitud aprobada.', true); await loaders.elevaciones(); })));
+      pc.append(box);
+    }
+  },
+  decisiones: async () => {
+    const [net, res] = await Promise.all([api('/admin/decisions'), api('/admin/policy-decisions')]);
+    fill('t-dnet', net.decisions.map(d => [when(d.ts), (d.subject && (d.subject.identity || d.subject.population)) || '', d.action || '', d.permission || '', decisionTag(d.decision), (d.reasons || []).join(', ')]), 'Sin decisiones registradas.');
+    fill('t-dres', res.decisions.map(d => [when(d.ts), d.subject_id || '', d.permission || '', d.resource_id || '', decisionTag(d.result), d.matched_rule_id || '', d.priority ?? '']), 'Sin decisiones registradas.');
+  },
+};
+
+let current = '', timer = null;
+function show() {
+  const name = loaders[location.hash.slice(1)] ? location.hash.slice(1) : 'alertas';
+  current = name; say('');
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 's-' + name);
+  document.querySelectorAll('nav a').forEach(a => a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  clearInterval(timer);
+  if (!token) { $('session-bar').classList.add('need'); say('Pega tu token de sesión para ver los datos.'); return; }
+  run(loaders[name]);
+  if (name === 'alertas') timer = setInterval(() => loaders.alertas().catch(() => {}), 10000);
+}
+function session() {
+  $('tok-state').textContent = token ? 'Sesión activa' : 'Sin sesión';
+  $('tok-clear').hidden = !token; $('tok-save').hidden = !!token; $('tok').hidden = !!token;
+  $('tok').closest('label').hidden = !!token;
+  if (token) $('session-bar').classList.remove('need');
+}
+function setToken(v) { token = v; try { v ? sessionStorage.setItem('sdn-console', v) : sessionStorage.removeItem('sdn-console'); } catch {} $('tok').value = ''; session(); show(); }
+$('tok-save').onclick = () => $('tok').value.trim() ? setToken($('tok').value.trim()) : say('Pega el token que copiaste del portal.');
+$('tok').onkeydown = e => { if (e.key === 'Enter') $('tok-save').click(); };
+$('tok-clear').onclick = () => { setToken(''); say('Sesión cerrada en la consola.', true); };
+document.querySelectorAll('[data-reload]').forEach(b => b.onclick = () => run(loaders[b.dataset.reload]));
+
+const val = id => $(id).value.trim();
+$('op-create').onclick = () => run(async () => {
+  const d = await api('/admin/operators', 'POST', {username: val('op-user'), password: $('op-pass').value, role: $('op-role').value});
+  $('op-pass').value = '';
+  if (d.provisioning_uri) { $('op-uri').value = d.provisioning_uri; $('op-secret').hidden = false; }
+  say('Operador creado.', true); await loaders.operadores();
+});
+$('op-update').onclick = () => run(async () => {
+  const body = {role: $('op-role').value}; if ($('op-pass').value) body.password = $('op-pass').value;
+  await api('/admin/operators/' + encodeURIComponent(val('op-user')), 'PATCH', body);
+  $('op-pass').value = ''; say('Operador actualizado.', true); await loaders.operadores();
+});
+$('op-copy').onclick = async () => {
+  const f = $('op-uri'); let ok = false;
+  try { await navigator.clipboard.writeText(f.value); ok = true; } catch { f.select(); ok = document.execCommand('copy'); }
+  say(ok ? 'Enlace copiado.' : 'Cópialo con Ctrl+C.', ok);
+};
+$('ws-save').onclick = () => run(async () => {
+  await api('/admin/workstations/' + encodeURIComponent(val('ws-mac')), 'PUT', {label: val('ws-label'), host: val('ws-host'), class: $('ws-class').value});
+  say('Puesto guardado.', true); await loaders.puestos();
+});
+$('idp-create').onclick = () => run(async () => {
+  await api('/admin/idp/users', 'POST', {uid: val('idp-uid'), password: $('idp-pass').value, cn: val('idp-cn')});
+  $('idp-pass').value = ''; say('Cuenta creada.', true); await loaders.directorio();
+});
+$('idp-passwd').onclick = () => run(async () => {
+  await api('/admin/idp/users/' + encodeURIComponent(val('idp-uid')), 'PATCH', {password: $('idp-pass').value});
+  $('idp-pass').value = ''; say('Contraseña actualizada.', true);
+});
+async function rule(path, created) {
+  const d = await api(path, 'POST', {dsl: $('rule-dsl').value});
+  const out = $('rule-out'); out.textContent = JSON.stringify(d, null, 2); out.hidden = false;
+  if (created) { say('Regla creada.', true); await loaders.reglas(); }
+}
+$('rule-validate').onclick = () => run(() => rule('/admin/rules/validate'));
+$('rule-preview').onclick = () => run(() => rule('/admin/rules/preview'));
+$('rule-create').onclick = () => run(() => rule('/admin/rules', true));
+
+window.onhashchange = show; session(); show();
+</script></body></html>
