@@ -1,6 +1,7 @@
 """Publicación y consumo en el bus (RabbitMQ, exchange `plataforma`)."""
 
 import json
+import os
 import threading
 import time
 
@@ -53,6 +54,19 @@ def publish_event(bus_url: str, event: dict) -> None:
             getattr(_local, "channels", {}).pop(bus_url, None)
             if attempt == 2:
                 raise
+
+
+def instance_queue(base: str) -> str:
+    """Cola propia de la instancia para los servicios que deben ver
+    TODOS los eventos en cada servidor (Consola, Auditoría).
+
+    Con una cola compartida, RabbitMQ reparte los mensajes entre los
+    consumidores: cada instancia vería solo una parte. Con INSTANCE_ID
+    (p. ej. la IP de datos del servidor) cada instancia tiene su cola
+    enlazada a las mismas claves y recibe una copia. Sin INSTANCE_ID se
+    conserva el nombre base (una sola instancia)."""
+    instance = os.environ.get("INSTANCE_ID", "").strip()
+    return f"{base}.{instance}" if instance else base
 
 
 def consume_events(bus_url: str, queue: str, bindings: list[str],

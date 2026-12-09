@@ -1,7 +1,7 @@
 """Console: alertas en vivo y administración de la plataforma.
 
-Consume las alertas del bus (`AnomalyDetected`, `IncidentOpened`,
-`DeviceRegistered`, `DeviceRevoked`) y las sirve a la interfaz del
+Consume las alertas del bus (`AnomalyDetected`, `IncidentOpened`, las
+tres `Mitigation*` de R4, `DeviceRegistered`, `DeviceRevoked`) y las sirve a la interfaz del
 operador. La consola es un cliente sin estado (HLD D-05 §10): renderiza y
 reenvía; **el guardián es el IAM**, que valida la sesión, la IP de origen
 y el rol en cada operación. La administración cubre lo que la plataforma
@@ -20,11 +20,12 @@ from fastapi.responses import HTMLResponse
 
 from sdn_common.app import create_app
 from sdn_common.authz import require_permission
-from sdn_common.bus import consume_events
+from sdn_common.bus import consume_events, instance_queue
 
 SERVICE = "console"
 QUEUE = "console"
-BINDINGS = ["AnomalyDetected", "IncidentOpened", "DeviceRegistered",
+BINDINGS = ["AnomalyDetected", "IncidentOpened", "MitigationApplied",
+            "MitigationVerified", "MitigationExpired", "DeviceRegistered",
             "DeviceRevoked"]
 
 alerts = deque(maxlen=200)
@@ -113,7 +114,7 @@ async def lifespan(_app):
 
         threading.Thread(
             target=consume_events,
-            args=(_bus_url(), QUEUE, BINDINGS, handle_event),
+            args=(_bus_url(), instance_queue(QUEUE), BINDINGS, handle_event),
             daemon=True,
         ).start()
     yield
