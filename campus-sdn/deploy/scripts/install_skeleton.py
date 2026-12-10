@@ -8,8 +8,7 @@ por el controlador, como manda el diseño; aquí, en la prueba mínima, por
 su API REST con la misma appId del adaptador (org.campus.sdn).
 
 Entradas (la escalera, una por switch):
-  150  tráfico al portal / tráfico del portal
-  100  denegación a la red de gestión (jamás se abre)
+  150  tráfico al portal (la vuelta entra por la confianza 60)
   60   confianza: troncales entre switches y servidores declarados
   10   DHCP y DNS (unicast al servidor y difusión de la concesión)
 
@@ -37,13 +36,13 @@ ONOS_USER = os.environ.get("ONOS_USER", "karaf")
 ONOS_PASSWORD = os.environ.get("ONOS_PASSWORD", "karaf")
 DPIDS = json.loads(os.environ.get("SWITCH_DPIDS", "{}"))
 PORTAL = os.environ.get("SKELETON_PORTAL", "172.16.0.1/32")
-MANAGEMENT = "192.168.0.0/24"
+# MANAGEMENT = "192.168.0.0/24"
 
 CRITERIA = {
     "ip": {"type": "ETH_TYPE", "ethType": "0x0800"},
 }
 NORMAL = {"instructions": [{"type": "OUTPUT", "port": "NORMAL"}]}
-DROP = {"instructions": []}
+# DROP = {"instructions": []}
 
 
 def _flow(device_id: str, number: int, priority: int, criteria: list,
@@ -61,14 +60,6 @@ def _skeleton(device_id: str) -> list[tuple[str, dict]]:
             device_id, 3, 150,
             [CRITERIA["ip"], {"type": "IPV4_DST", "ip": PORTAL}],
             NORMAL, "to-portal")),
-        ("del portal", _flow(
-            device_id, 4, 150,
-            [CRITERIA["ip"], {"type": "IPV4_SRC", "ip": PORTAL}],
-            NORMAL, "from-portal")),
-        ("denegación a gestión", _flow(
-            device_id, 5, 100,
-            [CRITERIA["ip"], {"type": "IPV4_DST", "ip": MANAGEMENT}],
-            DROP, "management-drop")),
     ] + _infrastructure(device_id)
 
 
