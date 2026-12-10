@@ -15,7 +15,7 @@ from fastapi import Depends
 
 from sdn_common.app import create_app
 from sdn_common.authz import require_permission
-from sdn_common.bus import consume_events
+from sdn_common.bus import consume_events, instance_queue
 from sdn_common.events import utc_now
 
 SERVICE = "audit"
@@ -56,7 +56,7 @@ async def lifespan(_app):
 
         threading.Thread(
             target=consume_events,
-            args=(_bus_url(), QUEUE, BINDINGS, handle_event),
+            args=(_bus_url(), instance_queue(QUEUE), BINDINGS, handle_event),
             daemon=True,
         ).start()
     yield

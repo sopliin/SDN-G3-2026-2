@@ -70,6 +70,9 @@ services:
     restart: unless-stopped
     environment:
       BUS_URL: ${BUS_URL:-}
+      # Cola propia por servidor: cada instancia recibe todos los eventos
+      # (con una cola compartida RabbitMQ los repartiría entre srv2 y srv3).
+      INSTANCE_ID: ${SERVICE_BIND_IP:-}
       # Lecturas I7 protegidas (require_permission): sin IAM_URL authz
       # queda en modo prototipo y deja pasar todo (medido 2026-11-24).
       IAM_URL: ${IAM_URL:-http://iam:8001}

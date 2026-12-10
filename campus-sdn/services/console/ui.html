@@ -62,7 +62,7 @@ tr.panel td{background:#f6faf8}
 <div id="msg" role="status" hidden></div>
 
 <section id="s-alertas" hidden>
-<h2>Alertas</h2><p class="lead">Anomalías, incidentes y cambios de dispositivos. Se actualiza solo cada 10 segundos.</p>
+<h2>Alertas</h2><p class="lead">Anomalías, incidentes y cambios de dispositivos. Se actualiza sola cada 3 segundos.</p>
 <div class="card"><div class="tablewrap"><table id="t-alertas"><thead><tr><th>Tipo</th><th>Hora</th><th>Detalle</th></tr></thead><tbody></tbody></table></div>
 <div class="row"><button type="button" class="alt" data-reload="alertas">Actualizar</button></div></div>
 </section>
@@ -195,12 +195,34 @@ async function api(path, method = 'GET', body = null) {
 }
 async function run(fn) { say(''); try { await fn(); } catch (e) { say(e.message); } }
 
+// R4: cada evento de la cadena con su etiqueta y una línea legible.
+const ALERT_KINDS = {
+  AnomalyDetected: ['Ataque detectado', 'bad'], IncidentOpened: ['Incidente abierto', 'bad'],
+  MitigationApplied: ['Mitigación aplicada', 'warn'], MitigationVerified: ['Mitigación verificada', 'ok'],
+  MitigationExpired: ['Mitigación liberada', 'ok'], DeviceRegistered: ['Dispositivo registrado', ''],
+  DeviceRevoked: ['Dispositivo revocado', ''],
+};
+const pps = n => Math.round(n || 0).toLocaleString('es-PE') + ' pps';
+function summary(a) {
+  const p = a.payload || {}, inc = p.incident || (a.correlation || {}).incident || '';
+  const origins = (p.origins || []).map(o => o.mac + ' (SW' + (o.switch || '').slice(-1) + ', puerto ' + o.port + ')').join(', ');
+  switch (a.type) {
+    case 'AnomalyDetected': return 'Hacia ' + ((p.target || {}).ip || '') + ': ' + pps((p.rates || {}).pps) + (origins ? ' desde ' + origins : ' (origen no identificado)');
+    case 'IncidentOpened': return inc + ' · severidad ' + (p.severity || '') + ' · destino ' + (p.target || '');
+    case 'MitigationApplied': return inc + ' · regla 1000 en ' + (p.switches || []).map(s => 'SW' + s.slice(-1)).join(', ');
+    case 'MitigationVerified': return inc + ' · ' + pps((p.rates_before || {}).pps) + ' → ' + pps((p.rates_after || {}).pps) + (p.meets_objective ? ' · cumple' : ' · no cumple');
+    case 'MitigationExpired': return inc + ' · la regla venció y se retiró';
+    default: return 'Ver detalle';
+  }
+}
+
 const loaders = {
   alertas: async () => {
     const d = await api('/alerts');
     fill('t-alertas', d.alerts.map(a => {
-      const det = node('details'); det.append(node('summary', 'Ver'), node('pre', JSON.stringify(a, null, 2)));
-      return [a.type || '', when(a.ts || a.timestamp || a.occurred_at), det];
+      const det = node('details'); det.append(node('summary', summary(a)), node('pre', JSON.stringify(a, null, 2)));
+      const [label, kind] = ALERT_KINDS[a.type] || [a.type || '', ''];
+      return [tag(label, kind), when(a.ts || a.timestamp || a.occurred_at), det];
     }), 'Sin alertas por ahora.');
   },
   operadores: async () => {
@@ -267,7 +289,7 @@ function show() {
   clearInterval(timer);
   if (!token) { $('session-bar').classList.add('need'); say('Pega tu token de sesión para ver los datos.'); return; }
   run(loaders[name]);
-  if (name === 'alertas') timer = setInterval(() => loaders.alertas().catch(() => {}), 10000);
+  if (name === 'alertas') timer = setInterval(() => loaders.alertas().catch(() => {}), 3000);
 }
 function session() {
   $('tok-state').textContent = token ? 'Sesión activa' : 'Sin sesión';
