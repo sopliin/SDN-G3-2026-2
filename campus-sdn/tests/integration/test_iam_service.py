@@ -785,3 +785,21 @@ def test_it_specialist_sees_only_it_peers(iam_client, monkeypatch):
     seen = client.get("/operators", params={"session": admin}).json()
     assert {o["role"] for o in seen["operators"]} == {
         "it_specialist", "network_admin", "super_admin"}
+
+
+def test_guest_register_does_not_overwrite_active_guest(iam_client):
+    client, _ = iam_client
+    first = client.post("/guest-register",
+                        json={"username": "INV-0010", "password": "mine"})
+    assert first.status_code == 200
+    again = client.post("/guest-register",
+                        json={"username": "INV-0010", "password": "theirs"})
+    assert again.status_code == 409
+    assert iam_module.verify_credentials("guest", "INV-0010",
+                                         "mine") == "guest"
+    assert client.post("/guest-register", json={
+        "username": " ", "password": "x"}).status_code == 422
+    iam_module.guests["INV-0010"]["expires_at"] = time.time() - 1
+    renewed = client.post("/guest-register",
+                          json={"username": "INV-0010", "password": "new"})
+    assert renewed.status_code == 200

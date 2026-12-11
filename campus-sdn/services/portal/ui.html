@@ -39,6 +39,8 @@ button:disabled{opacity:.6;cursor:wait}
 #msg{border-left:4px solid var(--bad);background:var(--card);padding:.7rem 1rem;margin-bottom:1rem;color:var(--ink)}
 #msg.ok{border-color:var(--ok)}
 summary{cursor:pointer;color:var(--mute)}pre{overflow:auto;font-size:.75rem}
+#guest-mode{margin-top:1rem}#guest-mode .opt{padding:.5rem .75rem}
+.hint{font-size:.9rem;margin-top:.5rem}
 </style></head><body><main>
 <header>
 <h1>Red del campus</h1>
@@ -52,7 +54,7 @@ summary{cursor:pointer;color:var(--mute)}pre{overflow:auto;font-size:.75rem}
 <dl class="help">
 <dt>Comunidad universitaria</dt><dd>Usa tu usuario y contraseña institucionales.</dd>
 <dt>Personal de operación</dt><dd>Ten a mano tu aplicación autenticadora para el código de verificación.</dd>
-<dt>Invitado</dt><dd>Crea una cuenta temporal de 24 horas y luego conéctate.</dd>
+<dt>Invitado</dt><dd>Con «Crear una cuenta nueva» eliges usuario y contraseña, y la cuenta se crea y te conecta en un solo paso. Dura 24 horas; si vuelves a entrar dentro de ese plazo, elige «Ya tengo mi cuenta».</dd>
 </dl>
 </header>
 <div>
@@ -65,14 +67,18 @@ summary{cursor:pointer;color:var(--mute)}pre{overflow:auto;font-size:.75rem}
 <label class="opt"><input type="radio" name="population" value="operations">Personal de operación</label>
 <label class="opt"><input type="radio" name="population" value="guest">Invitado</label>
 </fieldset>
+<fieldset id="guest-mode" hidden><legend>¿Ya tienes cuenta de invitado?</legend>
+<label class="opt"><input type="radio" name="guestmode" value="new" checked>Crear una cuenta nueva</label>
+<label class="opt"><input type="radio" name="guestmode" value="existing">Ya tengo mi cuenta</label>
+</fieldset>
 <label for="u">Usuario</label><input id="u" name="username" autocomplete="username" autocapitalize="none" required>
 <label for="p">Contraseña</label><div class="pass"><input id="p" name="password" type="password" autocomplete="current-password" required><button type="button" id="see" aria-controls="p">Mostrar</button></div>
 <div id="totp-row" style="display:none">
 <label for="t">Código de verificación</label><input id="t" name="totp" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
 <p>Escribe los 6 dígitos de tu aplicación autenticadora.</p>
 </div>
-<button>Conectarme</button>
-<button type="button" class="alt" id="register" hidden>Crear cuenta de invitado (24 h)</button>
+<p class="hint" id="guest-hint" hidden></p>
+<button id="submit">Conectarme</button>
 </form>
 </section>
 
@@ -137,8 +143,20 @@ async function post(path, body, button) {
 const ERRORS = {0:'No se pudo contactar al portal. Revisa tu conexión.', 403:'Esta cuenta no puede ingresar desde este equipo.', 503:'El servicio no está disponible. Intenta en unos minutos.'};
 function resetTotp() { totp.style.display = 'none'; $('t').value = ''; $('t').required = false; }
 
+// Invitado: «Crear una cuenta nueva» crea la cuenta y conecta con un solo botón.
+const isGuest = () => form.population.value === 'guest';
+const newGuest = () => isGuest() && form.guestmode.value === 'new';
+function guestUi() {
+  $('guest-mode').hidden = !isGuest();
+  $('guest-hint').hidden = !isGuest();
+  $('guest-hint').textContent = newGuest()
+    ? 'Elige un usuario y una contraseña que recuerdes. La cuenta dura 24 horas.'
+    : 'Usa el usuario y la contraseña que elegiste al crear tu cuenta.';
+  $('submit').textContent = newGuest() ? 'Crear cuenta y conectarme' : 'Conectarme';
+  $('p').autocomplete = newGuest() ? 'new-password' : 'current-password';
+}
 form.onchange = e => {
-  if (e.target.name === 'population') { resetTotp(); say(''); $('register').hidden = e.target.value !== 'guest'; }
+  if (e.target.name === 'population' || e.target.name === 'guestmode') { resetTotp(); say(''); guestUi(); }
 };
 $('u').oninput = resetTotp;
 function showPassword(visible) { $('p').type = visible ? 'text' : 'password'; $('see').textContent = visible ? 'Ocultar' : 'Mostrar'; }
@@ -148,20 +166,23 @@ form.onsubmit = async e => {
   e.preventDefault();
   const body = Object.fromEntries(new FormData(form));
   if (!body.totp) delete body.totp;
-  const r = await post('/login', body, e.submitter || form.querySelector('button:not([type])'));
+  delete body.guestmode;
+  const button = $('submit'), creating = newGuest();
+  if (creating) {
+    const g = await post('/guest-register', {username:body.username, password:body.password}, button);
+    if (g.status === 409) { say('Ese usuario de invitado ya existe. Si es tuyo, elige «Ya tengo mi cuenta»; si no, elige otro usuario.'); return; }
+    if (!g.ok) { say(ERRORS[g.status] || 'No se pudo crear la cuenta de invitado.'); return; }
+  }
+  const r = await post('/login', body, button);
   if (r.ok && r.data.totp_required) { totp.style.display = 'block'; $('t').required = true; $('t').focus(); return; }
   if (r.ok && r.data.session) {
     save({token:r.data.session, user:body.username, population:body.population,
           role:r.data.profile_or_role, applied:r.data.network?.status === 'applied'});
-    form.reset(); resetTotp(); showPassword(false); $('register').hidden = true; return;
+    form.reset(); resetTotp(); showPassword(false); guestUi(); return;
   }
+  if (creating && !ERRORS[r.status]) { say('Tu cuenta de invitado se creó, pero no pudimos conectarte. Elige «Ya tengo mi cuenta» e inténtalo de nuevo.'); form.guestmode.value = 'existing'; guestUi(); return; }
+  if (isGuest() && r.status === 401) { say('No encontramos esa cuenta de invitado o la contraseña no coincide. Si aún no la creaste, elige «Crear una cuenta nueva». Las cuentas vencen a las 24 horas.'); return; }
   say(ERRORS[r.status] || 'No pudimos verificar tus datos. Revísalos. Tras varios intentos fallidos, espera unos minutos.');
-};
-$('register').onclick = async e => {
-  if (!form.reportValidity()) return;
-  const r = await post('/guest-register', {username:$('u').value, password:$('p').value}, e.target);
-  r.data.status === 'registered' ? say('Cuenta creada. Ahora pulsa Conectarme.', true)
-                                 : say(ERRORS[r.status] || 'No se pudo crear la cuenta.');
 };
 $('copy').onclick = async () => {
   const field = $('tk');
@@ -187,5 +208,5 @@ $('elevation').onsubmit = async e => {
   const r = await post('/elevation', {...body, ttl_s:Number(body.ttl_s), session:current.token}, e.submitter);
   r.ok ? say('Solicitud enviada.', true) : say(ERRORS[r.status] || 'No se pudo registrar la solicitud.');
 };
-render();
+guestUi(); render();
 </script></body></html>

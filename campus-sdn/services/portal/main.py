@@ -126,7 +126,14 @@ def guest_register(body: dict):
                               timeout=5)
     except httpx.HTTPError:
         raise HTTPException(status_code=503, detail="identity unavailable")
-    return response.json()
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = {}
+    if response.status_code >= 400:
+        raise HTTPException(status_code=response.status_code,
+                            detail=payload.get("detail", "error"))
+    return payload
 
 
 @app.get("/elevation")

@@ -1464,7 +1464,18 @@ def delete_workstation(mac: str, session: str = "", source_ip: str = ""):
 def guest_register(body: dict):
     """Autoregistro efímero (componentes/04 §2.3): la cuenta se borra
     sola al vencer el TTL."""
-    expires_at = register_guest(body["username"], body["password"])
+    username = str(body.get("username") or "").strip()
+    password = str(body.get("password") or "")
+    if not username or not password:
+        raise HTTPException(status_code=422,
+                            detail="username and password required")
+    # Un usuario vigente no se reescribe: si no, cualquiera tomaría la
+    # cuenta de otro invitado cambiándole la contraseña.
+    existing = (_db_guest_get(username) if _db_ready()
+                else guests.get(username))
+    if existing is not None and time.time() <= existing["expires_at"]:
+        raise HTTPException(status_code=409, detail="guest already exists")
+    expires_at = register_guest(username, password)
     return {"status": "registered", "expires_at": expires_at}
 
 

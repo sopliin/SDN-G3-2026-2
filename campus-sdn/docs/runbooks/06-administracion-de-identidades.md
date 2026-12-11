@@ -107,7 +107,9 @@ curl -s -X POST http://10.0.0.10:8080/guest-register \
 # {"status":"registered","expires_at":…}
 ```
 
-El login con `population=guest` emite sesión `guest` con dispositivo y regla; el barrido del IAM borra la cuenta al vencer el TTL y el `hard_timeout` de la regla la retira del switch. Un invitado en un puesto de operadores se rechaza (403), igual que un académico.
+En el portal, *Invitado* ofrece *Crear una cuenta nueva* (el botón *Crear cuenta y conectarme* registra y abre la sesión en un solo paso) o *Ya tengo mi cuenta* (solo conecta). Un usuario de invitado vigente no se puede volver a registrar (409): antes, un segundo registro le cambiaba la contraseña y permitía tomar la cuenta de otro invitado.
+
+El login con `population=guest` emite sesión `guest` con dispositivo y regla. **Alcance provisional:** el invitado recibe el mismo alcance que el académico (`10.0.0.96/27`, puestos e intranet) y ninguno sale a internet; está en revisión porque un invitado no debería ver la intranet ni las PCs de la comunidad. el barrido del IAM borra la cuenta al vencer el TTL y el `hard_timeout` de la regla la retira del switch. Un invitado en un puesto de operadores se rechaza (403), igual que un académico.
 
 ## 5. El puesto de trabajo
 

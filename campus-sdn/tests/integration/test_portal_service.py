@@ -299,3 +299,12 @@ def test_login_propagates_context_forbidden(portal_client, monkeypatch):
         "population": "university", "username": "a", "password": "x"})
     assert response.status_code == 403
     assert "workstation" in response.json()["detail"]
+
+
+def test_guest_register_propagates_conflict(portal_client, monkeypatch):
+    client, _ = portal_client
+    monkeypatch.setattr(portal_module.httpx, "post", lambda url, **kw: (
+        FakeIamResponse(409, {"detail": "guest already exists"})))
+    response = client.post("/guest-register",
+                           json={"username": "guest-1", "password": "x"})
+    assert response.status_code == 409
