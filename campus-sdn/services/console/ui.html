@@ -158,7 +158,7 @@ tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
 const $ = id => document.getElementById(id);
 const ROLES = {it_specialist:'Especialista de TI', network_admin:'Administrador de red', super_admin:'Superadministrador', academic:'Académico', guest:'Invitado'};
 const CLASSES = {academic:'Académico e invitados', operations:'Operación'};
-const STATUS = {pending:'Pendiente', approved:'Aprobada', rejected:'Rechazada', revoked:'Revocada', expired:'Vencida'};
+const STATUS = {requested:'Pendiente', pending:'Pendiente', approved:'Aprobada', rejected:'Rechazada', revoked:'Revocada', expired:'Vencida'};
 const RULE_STATUS = {active:['Activa','ok'], disabled:['Desactivada',''], draft:['Borrador','warn'], retired:['Eliminada','bad']};
 const DECISION = {permit:['Permitido','ok'], allow:['Permitido','ok'], deny:['Denegado','bad'], step_up:['Segundo factor','warn']};
 const CLOSE_REASON = {logout:'cerró sesión', 'idle-timeout':'inactividad', 'hard-timeout':'tiempo máximo de sesión',
@@ -366,13 +366,17 @@ const loaders = {
     for (const e of d.elevations) {
       const tr = body.insertRow();
       const panel = body.insertRow(); panel.className = 'panel'; panel.hidden = true;
-      const kind = e.status === 'approved' ? 'ok' : (e.status === 'rejected' || e.status === 'revoked') ? 'bad' : e.status === 'pending' ? 'warn' : '';
+      const open = e.status === 'requested' || e.status === 'pending';
+      const kind = e.status === 'approved' ? 'ok' : (e.status === 'rejected' || e.status === 'revoked') ? 'bad' : open ? 'warn' : '';
       [e.identity_id || '', e.resource_id || '', span(e.ttl_s), tag(STATUS[e.status] || e.status || '', kind)].forEach(v => cell(tr, v));
       const act = tr.insertCell(); act.className = 'actions';
       if (!decide) continue;
-      act.append(btn('Aprobar', () => { panel.hidden = !panel.hidden; }, 'link'),
-        danger('Rechazar', () => run(async () => { await api('/admin/elevations/' + e.elevation_id + '/reject', 'POST', {reason: 'rechazada'}); say('Solicitud rechazada.', true); await loaders.elevaciones(); })),
+      // Pendiente: aprobar o rechazar. Aprobada: solo revocar. Cerrada: nada.
+      if (open) act.append(btn('Aprobar', () => { panel.hidden = !panel.hidden; }, 'link'),
+        danger('Rechazar', () => run(async () => { await api('/admin/elevations/' + e.elevation_id + '/reject', 'POST', {reason: 'rechazada'}); say('Solicitud rechazada.', true); await loaders.elevaciones(); })));
+      if (e.status === 'approved') act.append(
         danger('Revocar', () => run(async () => { await api('/admin/elevations/' + e.elevation_id + '/revoke', 'POST', {reason: 'revocada'}); say('Acceso revocado.', true); await loaders.elevaciones(); })));
+      if (!open) continue;
       const pc = panel.insertCell(); pc.colSpan = 5;
       const box = node('div', null, 'inline');
       box.innerHTML = '<div><label>Duración</label><select><option value="86400">1 día</option><option value="604800">1 semana</option><option value="10368000">4 meses</option><option value="15552000">6 meses</option></select></div><div><label>Motivo</label><input value="Aprobada"></div>';

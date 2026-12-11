@@ -184,7 +184,8 @@ def test_apply_migrations_executes_each_statement_in_order():
                 if "INSERT INTO schema_migrations" in query]
     assert versions == ["001_directory.sql", "002_policy.sql",
                         "003_decision_priority.sql",
-                        "004_rule_retired.sql"]
+                        "004_rule_retired.sql",
+                        "005_grant_permission.sql"]
 
     def first_index(needle):
         return next(i for i, query in enumerate(queries) if needle in query)
@@ -224,3 +225,26 @@ def test_postgres_store_roundtrip():
     assert isinstance(store.rows("dir_people"), list)
     # Las migraciones son idempotentes: una segunda conexión no falla.
     PostgresStore()
+
+
+def test_grant_columns_written_by_elevations_exist_in_migrations():
+    """El almacén en memoria acepta cualquier columna; PostgreSQL no. Toda
+    columna que la aprobación escribe en dir_resource_grants debe existir
+    en las migraciones (antes faltaba `permission` y aprobar fallaba)."""
+    import re
+    sql = "\n".join(path.read_text() for path in sorted(
+        MIGRATIONS.glob("*.sql")))
+    table = re.search(r"CREATE TABLE IF NOT EXISTS dir_resource_grants "
+                      r"\((.*?)\n\);", sql, re.S).group(1)
+    columns = {line.split()[0] for line in table.splitlines()
+               if line.strip() and not line.strip().startswith(("--",
+                                                                "PRIMARY"))}
+    columns |= set(re.findall(
+        r"ALTER TABLE dir_resource_grants ADD COLUMN IF NOT EXISTS (\w+)",
+        sql))
+    from services.policies import elevations
+    source = Path(elevations.__file__).read_text()
+    block = source[source.index("grant = {"):source.index(
+        'store.upsert("dir_resource_grants", grant)')]
+    written = set(re.findall(r'"(\w+)":', block))
+    assert written <= columns, written - columns
