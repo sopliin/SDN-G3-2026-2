@@ -67,23 +67,44 @@ def _cookie_hex(base: int, key: str) -> str:
 
 
 class OnosClient:
-    """Cliente mínimo de la API REST de ONOS."""
+    """Cliente mínimo de la API REST de ONOS.
+
+    `base_url` admite varias URL separadas por comas (el nodo local
+    primero y luego los pares del clúster): si un nodo no responde o
+    devuelve 5xx, se prueba el siguiente. Así la caída del ONOS local no
+    deja sin red a los logins ni a las mitigaciones (medido el
+    2026-12-10: con el ONOS de srv2 detenido, el login quedaba sin regla
+    200 por `no device`)."""
 
     def __init__(self, base_url: str, username: str, password: str):
-        self.base_url = base_url.rstrip("/")
+        self.base_urls = [url.strip().rstrip("/")
+                          for url in base_url.split(",") if url.strip()]
+        self.base_url = self.base_urls[0]
         self.auth = (username, password)
 
     def _request(self, method: str, path: str, **kwargs):
-        try:
-            response = _HTTP.request(method, f"{self.base_url}{path}",
-                                     auth=self.auth, timeout=10, **kwargs)
-        except httpx.HTTPError:
-            raise HTTPException(status_code=503,
-                                detail="controller unavailable")
-        if response.status_code >= 400:
-            raise HTTPException(status_code=503,
-                                detail=f"controller error {response.status_code}")
-        return response
+        last_status = None
+        for base_url in self.base_urls:
+            try:
+                response = _HTTP.request(method, f"{base_url}{path}",
+                                         auth=self.auth, timeout=10,
+                                         **kwargs)
+            except httpx.HTTPError:
+                continue
+            # 5xx, o 404 de un ONOS que arranca (su REST responde 404
+            # hasta cargar las apps; medido en el slice): siguiente nodo.
+            if response.status_code >= 500 or response.status_code == 404:
+                last_status = response.status_code
+                continue
+            if response.status_code >= 400:
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"controller error {response.status_code}")
+            return response
+        raise HTTPException(
+            status_code=503,
+            detail=(f"controller error {last_status}" if last_status
+                    else "controller unavailable"))
 
     def devices(self) -> list[str]:
         data = self._request("GET", "/onos/v1/devices").json()

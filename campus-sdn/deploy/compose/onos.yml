@@ -10,7 +10,8 @@ services:
     restart: unless-stopped
     network_mode: host
     environment:
-      ONOS_URL: http://127.0.0.1:8181
+      # El ONOS local primero; si cae, el adaptador sigue con los pares.
+      ONOS_URL: http://127.0.0.1:8181,http://192.168.0.11:8181,http://192.168.0.12:8181,http://192.168.0.13:8181
       BUS_URL: ${BUS_URL:-}
       SWITCH_DPIDS: '{"sw1": "of:0000000000000001", "sw2": "of:0000000000000002", "sw3": "of:0000000000000003", "sw4": "of:0000000000000004", "sw5": "of:0000000000000005", "sw6": "of:0000000000000006"}'
     ports:

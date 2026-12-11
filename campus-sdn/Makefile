@@ -101,17 +101,20 @@ policyctl: ## CLI de reglas y elevaciones (ARGS="rules list")
 	./.venv/bin/python tools/policyctl.py $(ARGS)
 
 # --- Esqueleto BASE del slice de 14 VMs (LLD 06_reglas §3) ---
-ONOS_CTRL := ssh -o BatchMode=yes -p 5811 ubuntu@10.20.12.185
+# srv2: maestro de los switches (el ONOS de srv1 puede estar detenido).
+ONOS_CTRL := ssh -o BatchMode=yes -p 5012 ubuntu@10.20.12.185
 SKELETON_PORTAL ?= 10.0.0.10/32
 # h4 (10.0.0.104) es el servidor web de la intranet de las campañas (víctima de R4).
 SKELETON_SERVERS ?= 10.0.0.11,10.0.0.12,10.0.0.13,10.0.0.1,10.0.0.104
 SKELETON_DHCP ?= 10.0.0.1
 SKELETON_DNS ?= 10.0.0.1
+# Respaldo del bond de cada servidor: SW4, puertos 1–3 (ens4–ens6).
+SKELETON_BACKUP_PORTS ?= 10.0.0.11=of:0000000000000004/1,10.0.0.12=of:0000000000000004/2,10.0.0.13=of:0000000000000004/3
 SWITCH_DPIDS_JSON := {"sw1": "of:0000000000000001", "sw2": "of:0000000000000002", "sw3": "of:0000000000000003", "sw4": "of:0000000000000004", "sw5": "of:0000000000000005", "sw6": "of:0000000000000006"}
 
-skeleton: ## Instala el esqueleto BASE por la API REST de ONOS (srv1)
-	scp -q -P 5811 deploy/scripts/install_skeleton.py ubuntu@10.20.12.185:/tmp/
-	$(ONOS_CTRL) 'SWITCH_DPIDS='"'"'$(SWITCH_DPIDS_JSON)'"'"' SKELETON_PORTAL=$(SKELETON_PORTAL) SKELETON_SERVERS=$(SKELETON_SERVERS) SKELETON_DHCP=$(SKELETON_DHCP) SKELETON_DNS=$(SKELETON_DNS) python3 /tmp/install_skeleton.py'
+skeleton: ## Instala el esqueleto BASE por la API REST de ONOS (srv2)
+	scp -q -P 5012 deploy/scripts/install_skeleton.py ubuntu@10.20.12.185:/tmp/
+	$(ONOS_CTRL) 'SWITCH_DPIDS='"'"'$(SWITCH_DPIDS_JSON)'"'"' SKELETON_PORTAL=$(SKELETON_PORTAL) SKELETON_SERVERS=$(SKELETON_SERVERS) SKELETON_DHCP=$(SKELETON_DHCP) SKELETON_DNS=$(SKELETON_DNS) SKELETON_BACKUP_PORTS=$(SKELETON_BACKUP_PORTS) python3 /tmp/install_skeleton.py'
 
 # La imagen no trae cliente DHCP; la sonda comprueba la concesión sin
 # instalar nada en el host (DISCOVER en difusión, OFFER de vuelta).

@@ -20,7 +20,8 @@ sin reenviar IP — la escalera sigue mandando sobre el tráfico.
 Variables: ONOS_URL, ONOS_USER, ONOS_PASSWORD (por defecto
 127.0.0.1:8181, karaf/karaf), SWITCH_DPIDS (JSON {"nombre": "of:…"}) y
 SKELETON_PORTAL (CIDR del portal en el plano de datos; por defecto
-172.16.0.1/32). Uso:
+172.16.0.1/32) y SKELETON_BACKUP_PORTS (puertos de respaldo de los
+bonds de los servidores: `ip=of:…/puerto`, separados por comas). Uso:
   SWITCH_DPIDS='{"sw1": "of:…"}' SKELETON_PORTAL=10.0.0.3/32 \
     python3 install_skeleton.py
 """
@@ -134,6 +135,28 @@ def _trust() -> list[tuple[str, dict]]:
                 [{"type": "IN_PORT", "port": location["port"]},
                  {"type": "ETH_SRC", "mac": host["mac"]}],
                 NORMAL, "server")))
+    # El bond activo-respaldo de cada servidor sale por SW1 y, si esa NIC
+    # cae, por SW4 con la misma MAC. ONOS solo aprende la ubicación activa;
+    # sin la confianza en el puerto de respaldo, la conmutación del bond
+    # descarta todo en SW4 (medido el 2026-12-10: 20 s sin srv2).
+    backups = {}
+    for item in os.environ.get("SKELETON_BACKUP_PORTS", "").split(","):
+        if "=" in item:
+            ip, location = item.strip().split("=", 1)
+            device_id, port = location.rsplit("/", 1)
+            backups.setdefault(ip, []).append((device_id, port))
+    for host in _onos_get("/onos/v1/hosts").get("hosts", []):
+        learned = {(loc["elementId"], str(loc["port"]))
+                   for loc in host.get("locations", [])}
+        for ip in host.get("ipAddresses", []):
+            for device_id, port in backups.get(ip, []):
+                if (device_id, port) in learned:
+                    continue
+                entries.append((device_id, f"respaldo del servidor {ip}", _flow(
+                    device_id, 0x62, 60,
+                    [{"type": "IN_PORT", "port": port},
+                     {"type": "ETH_SRC", "mac": host["mac"]}],
+                    NORMAL, "server-backup")))
     missing = set(servers) - {ip for h in _onos_get("/onos/v1/hosts")
                               .get("hosts", []) for ip in h.get("ipAddresses", [])}
     for ip in sorted(missing):

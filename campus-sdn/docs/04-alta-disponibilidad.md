@@ -108,11 +108,15 @@ Probado el 2026-11-27:
    limpieza con la MAC de srv3 y h1/h3 quedaron en `200`.
 
 **Conclusión:** el failover de la VIP funciona, pero **no es transparente**
-si ONOS conserva el host de la VIP del maestro anterior. Es el riesgo
-CP-8 del plan de HA; la limpieza debe automatizarse en el `notify_master`
-de keepalived o en una sonda que borre el host obsoleto y fuerce el
-reaprendizaje. No se declara «failover sin intervención» hasta que eso
-esté implementado.
+si ONOS conserva el host de la VIP del maestro anterior (riesgo CP-8 del
+plan de HA). Desde el 2026-12-10 la limpieza es automática: `chain_ha.sh`
+(timer de 5 s) borra en ONOS el host del nodo que perdió la VIP si aún la
+tiene asociada, y ONOS lo reaprende sin ella en su siguiente ARP. Medido
+ese día: VIP en srv3 a los 11 s y de vuelta a los 12 s; en ambos sentidos
+un equipo que resuelve el ARP desde cero obtiene la MAC correcta y el
+portal responde 200. Un equipo con la MAC vieja en caché tarda hasta
+~17 s en la vuelta: los GARP de keepalived van al controlador (ARP es
+causa de PACKET_IN) y no llegan a los equipos.
 
 ## 7. Failover de maestría: prueba real
 
@@ -160,3 +164,25 @@ umbrales de campaña; srv2 conserva la cadena activa. La limitación es
 que el cambio depende del timer (hasta 5 s) y de que la VIP no quede
 duplicada; el `garp_master_refresh` y la limpieza de host de la sección 6
 siguen siendo necesarios.
+
+## 9. Pruebas de redundancia del 2026-12-10
+
+Con ping continuo (5–10 paquetes/s) y el slice en su estado de demo:
+
+| Corte | Resultado | Medido |
+|---|---|---|
+| Enlace del árbol SW2–SW3 (`sw3 ens4`) | el agente del árbol activa SW3–SW5 | 1,7 s; 0,8 s al volver |
+| Núcleo SW1–SW4 (`sw1 ens7`) | activa el paralelo `ens8` | 2,1 s; vuelta sin pérdida |
+| NIC activa de srv2, lado servidor (`srv2 ens4`) | el bond pasa a `ens5` → SW4 | 0,6 s (antes: 20 s perdidos, sin confianza 60 en SW4; ahora la instala `make skeleton` con `SKELETON_BACKUP_PORTS`) |
+| Puerto de SW1 hacia srv2 (`sw1 ens5`) | **sin conmutación**: la NIC virtual no pierde portadora y el bond (`mii-monitor`) no se entera | srv2 aislado mientras dure el corte |
+| ONOS no maestro detenido | sin efecto | 0 % de pérdida; login con regla en 1,3 s |
+| ONOS maestro detenido | el par toma los 6 switches | ~3 s; 0 % de pérdida; login y ARP desde cero funcionan (el adaptador prueba los pares de `ONOS_URL`) |
+| Gestión de SW3 (`ens3`) 20 s | el switch conserva sus flujos y se reconecta | 5–13 s; al renovar ARP sin controlador los equipos pierden conectividad |
+| HAProxy de srv2 | VIP a srv3 y vuelta | 11 s / 12 s; limpieza CP-8 automática |
+
+Otro hallazgo: cada GARP periódico de keepalived (`garp_master_refresh 10`)
+deja ~1 s sin tráfico hacia la VIP (no hacia las IP reales). Lo pierde la
+red del proveedor entre SW1 y srv2: SW1 entrega los paquetes y srv2 no los
+recibe. Un `docker stop` de ONOS puede dejar un `java` huérfano que
+responde 404 en `:8181` (srv1, 2026-12-10): comprobar con
+`ss -ltnp | grep 8181`.
