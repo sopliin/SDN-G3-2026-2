@@ -145,14 +145,22 @@ La consola (I7) es un **cliente sin estado** (HLD D-05 §10): se abre en `http:/
 | Acción | TI | Admin | SA |
 |---|---|---|---|
 | Ver decisiones de permiso efectivo | sí (P03) | sí (P03) | sí |
-| Ver operadores y puestos | no (sin P14/P30) | sí | sí |
+| Ver operadores | solo sus pares TI (P03; el IAM filtra) | todos | todos |
+| Ver puestos y directorio | no (sin P14/P30) | sí | sí |
+| Ver reglas y su detalle | sí (P04) | sí | sí |
+| Crear, desactivar o eliminar reglas | no | sí (P17) | sí |
+| Aprobar o rechazar elevaciones | no | sí (P29) | sí |
 | Crear/gestionar cuentas de TI | no | sí (P24) | sí |
 | Crear/gestionar Admin o SA | no | no | sí (P24/P15) |
 | Crear/cambiar/eliminar puestos | no | sí (P30) | sí |
 
-- **Operadores**: formulario con usuario, contraseña y rol; botones *Crear*, *Actualizar* (rol o contraseña) y *Eliminar* en la tabla. El TOTP se muestra una vez al crear y no se guarda. El SA no puede eliminarse a sí mismo ni dejar la plataforma sin superadministrador.
+- **Qué ve cada rol**: al pegar el token, la consola consulta `GET /me` (rol y capacidades según `permissions.yaml`) y oculta las secciones, formularios y botones que el rol no puede usar. Es presentación: cada endpoint vuelve a exigir su permiso. El TI ve Alertas, Operadores (solo TI, sin formulario), Reglas (sin editor), Elevaciones (sin aprobar), Decisiones y Permisos.
+- **Operadores**: formulario con usuario, contraseña y rol; botones *Crear*, *Actualizar* (rol o contraseña) y *Eliminar* en la tabla. El selector de rol solo ofrece los roles que la sesión puede crear (Admin: TI; SA: TI, Admin y SA) y las acciones de fila solo aparecen sobre esos roles. El TOTP se muestra una vez al crear y no se guarda. El SA no puede eliminarse a sí mismo ni dejar la plataforma sin superadministrador.
 - **Puestos**: formulario con MAC, etiqueta, host y clase (`academic` u `operations`); *Crear o actualizar* y *Eliminar*. El cambio se aplica en el siguiente login —el IAM lee el mapa en cada verificación—, sin reiniciar servicios. Así un SA/Admin puede mover la frontera: permitir operadores en PC1/PC2, devolver un puesto a académicos, etc.
-- **IdP (directorio institucional simulado)**: pestaña con tabla de cuentas, alta (UID, contraseña, nombre), cambio de contraseña y baja. No es un mock: el IAM ejecuta `ldapadd`/`ldapmodify`/`ldapdelete` reales con `ldap3` contra el OpenLDAP de SRV-1 (`192.168.0.11:389`), el mismo que consulta FreeRADIUS; el login siguiente del usuario pasa por RADIUS → LDAP. «Simulado» significa que la institución es el directorio del laboratorio, no la universidad; el protocolo y las operaciones son reales. En producción, la administración de la comunidad es de la universidad.
+- **IdP (directorio institucional simulado)**: pestaña con tabla de cuentas, alta (UID, contraseña, nombre), cambio de contraseña y baja. No es un mock: el IAM ejecuta `ldapadd`/`ldapmodify`/`ldapdelete` reales con `ldap3` contra el OpenLDAP de SRV-1 (`192.168.0.11:389`), el mismo que consulta FreeRADIUS; el login siguiente del usuario pasa por RADIUS → LDAP. «Simulado» significa que la institución es el directorio del laboratorio, no la universidad; el protocolo y las operaciones son reales. En producción, la administración de la comunidad es de la universidad. *Ver detalle* muestra la ficha académica de la cuenta (tipo, departamento, ciclo, cursos, posgrado y equipos) desde el directorio de Políticas (`GET /directory/people/{uid}`). La ficha no se crea en la consola: llega por la sincronización del directorio académico (`/directory/sync`). Una cuenta sin ficha inicia sesión igual, pero las reglas que miran cursos o ciclo no la alcanzan.
+- **Reglas de acceso**: *Ver detalle* abre la definición DSL, el permiso, el recurso, la vigencia, el autor y el historial de versiones. Admin y SA pueden *Desactivar/Activar* y *Eliminar*. Eliminar es una baja lógica (`status = retired`, migración `004_rule_retired.sql`): la regla deja de aplicarse y sale del listado, pero sus versiones y las decisiones que la citan se conservan para la auditoría.
+- **Alertas de uso de equipos**: *Dispositivo en uso* (`DeviceRegistered`, al iniciar sesión) y *Dispositivo liberado* (`SessionClosed` con equipo: logout, inactividad, tiempo máximo, reemplazo o revocación). Ambos eventos llevan el puesto (`workstation`, `host`) si la MAC está en el mapa, así que la tabla responde qué usuario estuvo en qué PC y a qué hora.
+- **Permisos**: leyenda de P01–P36 leída de `policy/permissions.yaml` (nombre, descripción y roles que los tienen), con búsqueda y filtro por el rol de la sesión.
 - **Decisiones**: tabla con la traza del permiso efectivo (`iam_decisions`): sujeto, acción, recurso, contexto (IP, dispositivo, puesto, canal), estado de seguridad, vigencia, permiso, decisión y motivos. Es la evidencia de por qué se permitió o denegó un login; se comparte entre srv2 y srv3 por PostgreSQL.
 
 La consola **no decide permisos**: reenvía al IAM, que valida sesión, IP y rol (P14/P24/P15/P30). Un 403 en la consola es una decisión del IAM, no un fallo de la interfaz.

@@ -8,7 +8,7 @@ COPY policy /app/policy
 COPY services/common /app/services/common
 COPY services/console /app/services/console
 
-RUN pip install --no-cache-dir /app/services/common httpx "uvicorn[standard]"
+RUN pip install --no-cache-dir /app/services/common httpx pyyaml "uvicorn[standard]"
 
 EXPOSE 8008
 

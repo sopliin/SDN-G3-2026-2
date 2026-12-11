@@ -64,3 +64,12 @@ def test_revocation_publishes_event(registry_client):
 def test_revoke_unknown_returns_404(registry_client):
     client, _ = registry_client
     assert client.delete("/devices/00:00:00:00:00:00").status_code == 404
+
+
+def test_registration_carries_workstation(registry_client):
+    client, published = registry_client
+    client.post("/devices", json={**DEVICE, "workstation": "PC1",
+                                  "host": "h1"})
+    payload = published[0][1]["payload"]
+    assert payload["workstation"] == "PC1"
+    assert payload["host"] == "h1"

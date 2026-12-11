@@ -55,6 +55,10 @@ def register_device(body: dict):
         "responsible": body["responsible"],
         "validity": body["validity"],
     }
+    # Puesto (etiqueta y host) si el IAM lo conoce: mapea usuario→PC→hora.
+    for key in ("workstation", "host"):
+        if body.get(key):
+            device[key] = str(body[key])
     devices[mac] = device
     _record(mac, "registered")
     event = build_event("DeviceRegistered", device, sender=SERVICE)

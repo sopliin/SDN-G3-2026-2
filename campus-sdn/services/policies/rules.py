@@ -154,6 +154,8 @@ def update_rule(store, rule_id: str, changes: dict, *,
                     if row.get("rule_id") == rule_id), None)
     if current is None:
         raise KeyError(rule_id)
+    if current.get("status") == "retired":
+        raise ValueError("rule is retired")
     if "permission" in changes or "rule_id" in changes:
         raise ValueError("permission and rule_id are immutable")
     updates = {key: changes[key] for key in
@@ -184,6 +186,24 @@ def update_rule(store, rule_id: str, changes: dict, *,
            "updated_at": _now_iso()}
     store.upsert("policy_rules", row)
     _snapshot(store, row, actor, changes.get("reason") or "updated")
+    return {"rule": row, "version": row["version"]}
+
+
+def retire_rule(store, rule_id: str, *, actor: str,
+                reason: str = "") -> dict:
+    """Baja lógica: la regla deja de aplicarse y sale del listado, pero su
+    historial de versiones y las decisiones que la citan se conservan."""
+    current = next((row for row in store.rows("policy_rules")
+                    if row.get("rule_id") == rule_id), None)
+    if current is None:
+        raise KeyError(rule_id)
+    if current.get("status") == "retired":
+        raise ValueError("rule is retired")
+    row = {**current, "status": "retired",
+           "version": int(current.get("version", 1)) + 1,
+           "updated_at": _now_iso()}
+    store.upsert("policy_rules", row)
+    _snapshot(store, row, actor, reason or "deleted")
     return {"rule": row, "version": row["version"]}
 
 
@@ -307,8 +327,12 @@ def create_endpoint(body: dict, session: str = Header(
 
 
 @router.get("/rules")
-def list_rules(_=Depends(require_permission("P04", "access_policy"))):
-    return {"rules": get_store().rows("policy_rules")}
+def list_rules(include_retired: bool = False,
+               _=Depends(require_permission("P04", "access_policy"))):
+    rows = get_store().rows("policy_rules")
+    if not include_retired:
+        rows = [row for row in rows if row.get("status") != "retired"]
+    return {"rules": rows}
 
 
 @router.get("/rules/{rule_id}")
@@ -337,6 +361,22 @@ def update_endpoint(rule_id: str, body: dict, session: str = Header(
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
     return result
+
+
+@router.delete("/rules/{rule_id}")
+def delete_endpoint(rule_id: str, session: str = Header(
+        default="", alias="X-Session"),
+        _=Depends(require_permission("P17", "access_policy"))):
+    if store_mode() == "degraded":
+        raise HTTPException(status_code=503, detail="directory store degraded")
+    try:
+        result = retire_rule(get_store(), rule_id,
+                             actor=_actor(session, {}))
+    except KeyError:
+        raise HTTPException(status_code=404, detail="rule not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    return {"status": "deleted", **result}
 
 
 @router.get("/rules/{rule_id}/versions")

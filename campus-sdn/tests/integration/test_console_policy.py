@@ -102,3 +102,72 @@ def test_policy_decisions_forwarded(console_client):
     assert client.get("/admin/policy-decisions",
                       headers={"X-Session": "S-SA"}).status_code == 200
     assert seen[0][1] == "http://policies:8006/decisions"
+
+
+def test_delete_rule_forwarded_only_with_p17(console_client):
+    client, seen = console_client
+    assert client.delete("/admin/rules/R-1",
+                         headers={"X-Session": "S-TI"}).status_code == 403
+    response = client.delete("/admin/rules/R-1",
+                             headers={"X-Session": "S-ADMIN"})
+    assert response.status_code == 200
+    method, url, _ = seen[-1]
+    assert (method, url) == ("DELETE", "http://policies:8006/rules/R-1")
+
+
+def test_rule_detail_and_profile_forwarded(console_client):
+    client, seen = console_client
+    assert client.get("/admin/rules/R-1",
+                      headers={"X-Session": "S-TI"}).status_code == 200
+    assert seen[-1][1] == "http://policies:8006/rules/R-1"
+    assert client.get("/admin/idp/users/USR-0056/profile",
+                      headers={"X-Session": "S-ADMIN"}).status_code == 200
+    assert seen[-1][1] == "http://policies:8006/directory/people/USR-0056"
+    assert client.get("/admin/idp/users/USR-0056/profile",
+                      headers={"X-Session": "S-TI"}).status_code == 403
+
+
+def test_me_hides_management_from_it(console_client):
+    client, _ = console_client
+    ti = client.get("/me", headers={"X-Session": "S-TI"}).json()
+    assert ti["role"] == "it_specialist"
+    assert ti["manageable_roles"] == []
+    caps = ti["capabilities"]
+    assert caps["operators_read"] and caps["rules_read"] and caps["alerts"]
+    assert not caps["operators_manage"] and not caps["workstations"]
+    assert not caps["directory"] and not caps["rules_manage"]
+    assert not caps["elevations_decide"]
+    admin = client.get("/me", headers={"X-Session": "S-ADMIN"}).json()
+    assert admin["manageable_roles"] == ["it_specialist"]
+    assert admin["capabilities"]["rules_manage"]
+    sa = client.get("/me", headers={"X-Session": "S-SA"}).json()
+    assert "super_admin" in sa["manageable_roles"]
+
+
+def test_it_can_list_operators(console_client):
+    client, seen = console_client
+    assert client.get("/admin/operators",
+                      headers={"X-Session": "S-TI"}).status_code == 200
+    assert client.post("/admin/operators", headers={"X-Session": "S-TI"},
+                       json={"username": "x", "password": "y",
+                             "role": "super_admin"}).status_code == 403
+
+
+def test_permissions_legend_lists_every_permission(console_client):
+    client, _ = console_client
+    body = client.get("/permissions", headers={"X-Session": "S-TI"}).json()
+    ids = [p["id"] for p in body["permissions"]]
+    assert ids[0] == "P01" and "P36" in ids and "P22-OP" in ids
+    p17 = next(p for p in body["permissions"] if p["id"] == "P17")
+    assert set(p17["roles"]) == {"network_admin", "super_admin"}
+    assert p17["description"]
+
+
+def test_session_closed_without_device_is_not_an_alert():
+    console_module.alerts.clear()
+    assert not console_module.handle_event(
+        {"type": "SessionClosed", "payload": {"device": ""}})
+    assert console_module.handle_event(
+        {"type": "SessionClosed", "payload": {"device": "FA:16:3E:79:48:F0",
+                                               "workstation": "PC1"}})
+    assert console_module.alerts[0]["payload"]["workstation"] == "PC1"

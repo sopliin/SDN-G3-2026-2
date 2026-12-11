@@ -417,6 +417,18 @@ def _workstation_class(mac: str) -> str:
     return _workstation_map().get(mac.upper(), {}).get("class", "")
 
 
+def _workstation_fields(mac: str) -> dict:
+    """Etiqueta y host del puesto para los eventos de uso del equipo
+    (qué usuario estuvo en qué PC y cuándo). Vacío si la MAC no está en
+    el mapa: el evento sigue saliendo con la MAC."""
+    if not mac:
+        return {}
+    entry = _workstation_map().get(mac.upper(), {})
+    return {key: str(entry[source]) for key, source in
+            (("workstation", "label"), ("host", "host"))
+            if entry.get(source)}
+
+
 def _check_workstation(population: str, device_mac: str) -> None:
     """Contexto ambiental (modelo de contexto §2.2): la poblacion debe
     corresponder al puesto. Un academico o invitado en un puesto de
@@ -1088,7 +1100,8 @@ def _close_session(token: str, reason: str) -> dict:
         "SessionClosed",
         {"identity": session["identity"],
          "profile_or_role": session["profile_or_role"],
-         "device": session["device"], "reason": reason},
+         "device": session["device"], "reason": reason,
+         **_workstation_fields(session.get("device", ""))},
         sender=SERVICE,
         correlation={"session": token},
     ))
@@ -1292,7 +1305,8 @@ def _associate_device(device_mac: str, username: str, profile: str) -> None:
     try:
         _http().post(f"{_registry_url()}/devices", json={
             "mac": device_mac, "owner": username, "role": profile,
-            "responsible": SERVICE, "validity": "session"},
+            "responsible": SERVICE, "validity": "session",
+            **_workstation_fields(device_mac)},
             timeout=5)
     except httpx.HTTPError:
         # La sesión no depende del registro (degradación declarada).
@@ -1509,10 +1523,15 @@ def _super_admin_count(exclude: str = "") -> int:
 def list_operators(session: str = "", source_ip: str = ""):
     """I7: operadores registrados (sin secretos ni hashes)."""
     _refresh_operators()
-    _require_operator(session, source_ip)
+    record = _require_operator(session, source_ip)
+    # El TI no gestiona cuentas (sin P14/P24): solo ve a sus pares TI.
+    visible = (("it_specialist",)
+               if record["profile_or_role"] == "it_specialist"
+               else ("it_specialist", "network_admin", "super_admin"))
     return {"operators": [
         {"username": name, "role": data["role"]}
-        for name, data in sorted(operators.items())]}
+        for name, data in sorted(operators.items())
+        if data["role"] in visible]}
 
 
 @app.get("/guests")

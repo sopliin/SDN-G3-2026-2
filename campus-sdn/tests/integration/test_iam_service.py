@@ -759,3 +759,29 @@ def test_decisions_record_permit_and_deny(iam_client):
     assert records[1]["decision"] == "permit"
     assert records[1]["permission"] == "P02"
     assert records[1]["subject"]["role"] == "academic"
+
+
+def test_session_closed_names_the_workstation(iam_client):
+    client, published = iam_client
+    body = client.post("/verify", json={
+        **COMMUNITY, "device": "FA:16:3E:79:48:F0"}).json()
+    published.clear()
+    client.post("/logout", json={"session": body["session"]})
+    closed = [e[1]["payload"] for e in published
+              if e[1]["type"] == "SessionClosed"]
+    assert closed[0]["workstation"] == "PC1"
+    assert closed[0]["reason"] == "logout"
+
+
+def test_it_specialist_sees_only_it_peers(iam_client, monkeypatch):
+    client, _ = iam_client
+    ti = _operator_session(client, monkeypatch, "TI-0001", "it_specialist")
+    iam_module.register_operator("ADM-0001", "pw", "network_admin")
+    iam_module.register_operator("SA-0001", "pw", "super_admin")
+    seen = client.get("/operators", params={"session": ti}).json()
+    assert {o["role"] for o in seen["operators"]} == {"it_specialist"}
+    admin = _operator_session(client, monkeypatch, "ADM-0002",
+                              "network_admin")
+    seen = client.get("/operators", params={"session": admin}).json()
+    assert {o["role"] for o in seen["operators"]} == {
+        "it_specialist", "network_admin", "super_admin"}

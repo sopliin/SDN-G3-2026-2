@@ -160,3 +160,39 @@ def test_decisions_are_listed(client, store):
     response = client.get("/decisions")
     assert response.status_code == 200
     assert response.json()["decisions"][0]["result"] == "permit"
+
+
+def test_delete_rule_retires_and_keeps_history(client, store):
+    created = client.post("/rules", json={"dsl": DSL_TELECOM,
+                                          "created_by": "USR-ADMIN"})
+    rule_id = created.json()["rule"]["rule_id"]
+    response = client.delete(f"/rules/{rule_id}")
+    assert response.status_code == 200
+    assert response.json()["rule"]["status"] == "retired"
+    listed = [row["rule_id"] for row in client.get("/rules").json()["rules"]]
+    assert rule_id not in listed
+    everything = client.get("/rules", params={"include_retired": True})
+    assert rule_id in [row["rule_id"] for row in everything.json()["rules"]]
+    versions = client.get(f"/rules/{rule_id}/versions").json()["versions"]
+    assert versions[0]["reason"] == "deleted"
+    assert len(versions) == 2
+
+
+def test_retired_rule_cannot_be_reactivated(client):
+    created = client.post("/rules", json={"dsl": DSL_TELECOM,
+                                          "created_by": "USR-ADMIN"})
+    rule_id = created.json()["rule"]["rule_id"]
+    client.delete(f"/rules/{rule_id}")
+    assert client.patch(f"/rules/{rule_id}",
+                        json={"status": "active"}).status_code == 409
+    assert client.delete(f"/rules/{rule_id}").status_code == 409
+    assert client.delete("/rules/R-unknown").status_code == 404
+
+
+def test_it_cannot_delete_rule(client_as_ti, store):
+    created = client_as_ti.post("/rules", headers={"X-Session": "S-ADMIN"},
+                                json={"dsl": DSL_TELECOM})
+    rule_id = created.json()["rule"]["rule_id"]
+    response = client_as_ti.delete(f"/rules/{rule_id}",
+                                   headers={"X-Session": "S-TI"})
+    assert response.status_code == 403

@@ -1,7 +1,9 @@
 """Console: alertas en vivo y administración de la plataforma.
 
 Consume las alertas del bus (`AnomalyDetected`, `IncidentOpened`, las
-tres `Mitigation*` de R4, `DeviceRegistered`, `DeviceRevoked`) y las sirve a la interfaz del
+tres `Mitigation*` de R4, `DeviceRegistered` (dispositivo en uso),
+`SessionClosed` con equipo (dispositivo liberado) y `DeviceRevoked`) y las
+sirve a la interfaz del
 operador. La consola es un cliente sin estado (HLD D-05 §10): renderiza y
 reenvía; **el guardián es el IAM**, que valida la sesión, la IP de origen
 y el rol en cada operación. La administración cubre lo que la plataforma
@@ -19,14 +21,16 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from sdn_common.app import create_app
-from sdn_common.authz import require_permission
+import yaml
+
+from sdn_common.authz import POLICY_PATH, evaluate_access, require_permission
 from sdn_common.bus import consume_events, instance_queue
 
 SERVICE = "console"
 QUEUE = "console"
 BINDINGS = ["AnomalyDetected", "IncidentOpened", "MitigationApplied",
             "MitigationVerified", "MitigationExpired", "DeviceRegistered",
-            "DeviceRevoked"]
+            "DeviceRevoked", "SessionClosed"]
 
 alerts = deque(maxlen=200)
 
@@ -101,6 +105,10 @@ def _forward(method: str, path: str, session: str, source_ip: str,
 
 
 def handle_event(event: dict) -> bool:
+    # Un cierre sin equipo (API de gestión) no libera ningún puesto.
+    if (event["type"] == "SessionClosed"
+            and not (event.get("payload") or {}).get("device")):
+        return False
     if event["type"] in BINDINGS:
         alerts.appendleft(event)
         return True
@@ -129,6 +137,75 @@ def ui():
     return UI_HTML
 
 
+# Qué secciones y acciones ofrece la interfaz a cada rol. Es solo
+# presentación: cada endpoint vuelve a exigir su permiso y el IAM decide.
+CAPABILITIES = {
+    "alerts": ("P09", ["alert", "network_alert"]),
+    "operators_read": ("P03", "console"),
+    "operators_manage": ("P14", "local_account"),
+    "workstations": ("P30", ["privileged_it_device", "privileged_device"]),
+    "directory": ("P14", "local_account"),
+    "rules_read": ("P04", "access_policy"),
+    "rules_manage": ("P17", "access_policy"),
+    "elevations_read": ("P04", "elevation_request"),
+    "elevations_decide": ("P29", "elevation_request"),
+    "decisions": ("P03", "console"),
+    "policy_decisions": ("P04", "access_policy"),
+}
+
+# Roles que cada rol puede crear o gestionar (cadena P24 del IAM).
+MANAGEABLE_ROLES = {
+    "super_admin": ["it_specialist", "network_admin", "super_admin"],
+    "network_admin": ["it_specialist"],
+}
+
+
+@app.get("/me")
+def whoami(session: str = Depends(require_permission("P03", "console"))):
+    """Rol de la sesión y lo que la interfaz debe mostrarle."""
+    role, identity = "super_admin", ""
+    if _iam_url():
+        try:
+            response = httpx.get(f"{_iam_url()}/sessions/{session}",
+                                 timeout=5)
+            payload = response.json() if response.status_code == 200 else {}
+        except (httpx.HTTPError, ValueError):
+            payload = {}
+        role = payload.get("profile_or_role") or ""
+        identity = payload.get("identity") or ""
+    return {
+        "identity": identity,
+        "role": role,
+        "capabilities": {
+            name: evaluate_access(role, permission,
+                                  resources)["decision"] == "PERMIT"
+            for name, (permission, resources) in CAPABILITIES.items()},
+        "manageable_roles": MANAGEABLE_ROLES.get(role, []),
+    }
+
+
+@app.get("/permissions")
+def permissions_legend(_=Depends(require_permission("P03", "console"))):
+    """Leyenda de permisos desde policy/permissions.yaml (la fuente de
+    verdad): nombre, descripción, plano y qué roles los tienen."""
+    policy = yaml.safe_load(POLICY_PATH.read_text())
+    holders: dict[str, list[str]] = {}
+    for assignment in policy.get("assignments", []):
+        if assignment.get("effect", "permit") != "permit":
+            continue
+        roles = holders.setdefault(assignment["permission"], [])
+        if assignment["role"] not in roles:
+            roles.append(assignment["role"])
+    return {"permissions": [
+        {"id": pid,
+         "name": data.get("name", ""),
+         "description": " ".join(str(data.get("description", "")).split()),
+         "plane": data.get("plane", ""),
+         "resource_types": data.get("resource_types", []),
+         "roles": holders.get(pid, [])}
+        for pid, data in (policy.get("permissions") or {}).items()]}
+
+
 @app.get("/alerts")
 def get_alerts(_=Depends(require_permission("P09", ["alert", "network_alert"]))):
     """Alertas en vivo para la interfaz del operador (P09: TI, Admin, SA)."""
@@ -138,8 +215,9 @@ def get_alerts(_=Depends(require_permission("P09", ["alert", "network_alert"])))
 @app.get("/admin/operators")
 def admin_list_operators(
         request: Request,
-        session: str = Depends(require_permission("P14", "local_account"))):
-    """Operadores registrados (P14: cuentas locales; TI/Admin/SA leen)."""
+        session: str = Depends(require_permission("P03", "console"))):
+    """Operadores registrados. Admin y SA ven todos; el TI, sin P14,
+    solo a sus pares TI (el IAM filtra)."""
     return _forward("GET", "/operators", session, _source_ip(request))
 
 
@@ -234,6 +312,16 @@ def admin_delete_idp_user(
                     _source_ip(request))
 
 
+@app.get("/admin/idp/users/{uid}/profile")
+def admin_idp_user_profile(
+        uid: str, request: Request,
+        session: str = Depends(require_permission("P14", "local_account"))):
+    """Ficha académica de la cuenta (tipo, departamento, ciclo, cursos,
+    equipos) según el directorio de Políticas. 404 si no tiene ficha."""
+    return _forward_policies("GET", f"/directory/people/{uid}", session,
+                             _source_ip(request))
+
+
 @app.get("/admin/decisions")
 def admin_decisions(
         request: Request,
@@ -275,6 +363,23 @@ def admin_create_rule(
         session: str = Depends(require_permission("P17", "access_policy"))):
     return _forward_policies("POST", "/rules", session,
                              _source_ip(request), body)
+
+
+@app.get("/admin/rules/{rule_id}")
+def admin_rule_detail(
+        rule_id: str, request: Request,
+        session: str = Depends(require_permission("P04", "access_policy"))):
+    return _forward_policies("GET", f"/rules/{rule_id}", session,
+                             _source_ip(request))
+
+
+@app.delete("/admin/rules/{rule_id}")
+def admin_delete_rule(
+        rule_id: str, request: Request,
+        session: str = Depends(require_permission("P17", "access_policy"))):
+    """Baja lógica: deja de aplicarse; versiones y decisiones se conservan."""
+    return _forward_policies("DELETE", f"/rules/{rule_id}", session,
+                             _source_ip(request))
 
 
 @app.patch("/admin/rules/{rule_id}")

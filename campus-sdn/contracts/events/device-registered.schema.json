@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://campus-sdn/contracts/events/device-registered.schema.json",
   "title": "DeviceRegistered",
-  "description": "Se registró un dispositivo. Productor: Registro. Consumidores: Auditoría, Consola.",
+  "description": "Se registró un dispositivo. Productor: Registro. Consumidores: Auditoría, Consola (Dispositivo en uso).",
   "type": "object",
   "required": ["mac", "owner", "role", "responsible", "validity"],
   "additionalProperties": false,
@@ -11,6 +11,8 @@
     "owner": {"type": "string"},
     "role": {"type": "string"},
     "responsible": {"type": "string"},
-    "validity": {"type": "string"}
+    "validity": {"type": "string"},
+    "workstation": {"type": "string", "description": "Etiqueta del puesto (PC1…) si la MAC está en el mapa."},
+    "host": {"type": "string", "description": "Host del puesto (h1…) si la MAC está en el mapa."}
   }
 }

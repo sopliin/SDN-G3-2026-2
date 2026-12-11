@@ -42,6 +42,14 @@ td.actions{white-space:nowrap;text-align:right}
 details pre,pre.out{white-space:pre-wrap;word-break:break-word;background:#f3f5f5;border-radius:8px;padding:.7rem;font-size:.8rem;margin:.5rem 0 0;max-height:18rem;overflow:auto}
 tr.panel td{background:#f6faf8}
 .inline{display:flex;gap:.6rem;flex-wrap:wrap;align-items:end}.inline>div{flex:1 1 10rem}.inline label{margin-top:0}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.25rem 1rem;margin:0;font-size:.9rem}
+.kv dt{color:var(--mute);font-weight:600}.kv dd{margin:0}
+.panelbox{padding:.4rem .2rem}.panelbox h4{font-size:.9rem;margin:1rem 0 .3rem}
+.chips{display:flex;gap:.3rem;flex-wrap:wrap}
+.note{color:var(--mute);font-size:.9rem;margin:.2rem 0 0}
+.filters{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;margin-bottom:.8rem}.filters input[type=search]{max-width:20rem}
+.filters label{display:flex;gap:.4rem;align-items:center;margin:0;font-weight:400}.filters input[type=checkbox]{width:auto}
+tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
 @media(max-width:56rem){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--sideline)}nav{display:flex;overflow-x:auto}nav a{white-space:nowrap}.cols{grid-template-columns:1fr}}
 </style></head><body>
 <aside>
@@ -49,7 +57,7 @@ tr.panel td{background:#f6faf8}
 <nav aria-label="Secciones">
 <a href="#alertas">Alertas</a><a href="#operadores">Operadores</a><a href="#puestos">Puestos de trabajo</a>
 <a href="#directorio">Directorio institucional</a><a href="#reglas">Reglas de acceso</a>
-<a href="#elevaciones">Elevaciones</a><a href="#decisiones">Decisiones</a>
+<a href="#elevaciones">Elevaciones</a><a href="#decisiones">Decisiones</a><a href="#permisos">Permisos</a>
 </nav>
 </aside>
 <main>
@@ -62,20 +70,20 @@ tr.panel td{background:#f6faf8}
 <div id="msg" role="status" hidden></div>
 
 <section id="s-alertas" hidden>
-<h2>Alertas</h2><p class="lead">Anomalías, incidentes y cambios de dispositivos. Se actualiza sola cada 3 segundos.</p>
+<h2>Alertas</h2><p class="lead">Anomalías, incidentes y uso de los equipos (quién entra y sale de cada puesto). Se actualiza sola cada 3 segundos.</p>
 <div class="card"><div class="tablewrap"><table id="t-alertas"><thead><tr><th>Tipo</th><th>Hora</th><th>Detalle</th></tr></thead><tbody></tbody></table></div>
 <div class="row"><button type="button" class="alt" data-reload="alertas">Actualizar</button></div></div>
 </section>
 
 <section id="s-operadores" hidden>
-<h2>Operadores</h2><p class="lead">Cuentas del personal que gestiona la red. Quién puede crear cada rol lo decide el IAM.</p>
-<div class="cols">
+<h2>Operadores</h2><p class="lead" id="op-lead">Cuentas del personal que gestiona la red. Quién puede crear cada rol lo decide el IAM.</p>
+<div class="cols" id="op-cols">
 <div class="card"><div class="tablewrap"><table id="t-operadores"><thead><tr><th>Usuario</th><th>Rol</th><th></th></tr></thead><tbody></tbody></table></div></div>
-<div class="card"><h3>Crear o actualizar</h3>
+<div class="card" id="op-form"><h3>Crear o actualizar</h3>
 <label for="op-user">Usuario</label><input id="op-user" autocomplete="off">
 <label for="op-pass">Contraseña</label><input id="op-pass" type="password" autocomplete="new-password">
 <label for="op-role">Rol</label>
-<select id="op-role"><option value="it_specialist">Especialista de TI</option><option value="network_admin">Administrador de red</option><option value="super_admin">Superadministrador</option></select>
+<select id="op-role"></select>
 <div class="row"><button type="button" id="op-create">Crear operador</button><button type="button" id="op-update" class="alt">Actualizar</button></div>
 <div class="secret" id="op-secret" hidden><p><strong>Guarda este enlace en la aplicación autenticadora ahora.</strong> No se vuelve a mostrar.</p>
 <input id="op-uri" readonly><div class="row"><button type="button" id="op-copy" class="alt">Copiar enlace</button></div></div>
@@ -96,7 +104,7 @@ tr.panel td{background:#f6faf8}
 </section>
 
 <section id="s-directorio" hidden>
-<h2>Directorio institucional</h2><p class="lead">Cuentas LDAP que consulta RADIUS. En producción las administra la universidad; aquí es el directorio simulado del prototipo.</p>
+<h2>Directorio institucional</h2><p class="lead">Cuentas LDAP que consulta RADIUS. En producción las administra la universidad; aquí es el directorio simulado del prototipo. La ficha académica (cursos, ciclo, equipos) llega del directorio académico y no se crea aquí.</p>
 <div class="cols">
 <div class="card"><div class="tablewrap"><table id="t-directorio"><thead><tr><th>Usuario</th><th>Nombre</th><th></th></tr></thead><tbody></tbody></table></div></div>
 <div class="card"><h3>Crear o cambiar contraseña</h3>
@@ -108,8 +116,8 @@ tr.panel td{background:#f6faf8}
 
 <section id="s-reglas" hidden>
 <h2>Reglas de acceso</h2><p class="lead">Una regla afecta a toda la comunidad. Valídala y previsualiza su impacto antes de crearla.</p>
-<div class="card"><div class="tablewrap"><table id="t-reglas"><thead><tr><th>ID</th><th>Nombre</th><th>Efecto</th><th>Prioridad</th><th>Estado</th></tr></thead><tbody></tbody></table></div></div>
-<div class="card"><h3>Nueva regla</h3>
+<div class="card"><div class="tablewrap"><table id="t-reglas"><thead><tr><th>ID</th><th>Nombre</th><th>Efecto</th><th>Prioridad</th><th>Estado</th><th></th></tr></thead><tbody></tbody></table></div></div>
+<div class="card" id="rule-form"><h3>Nueva regla</h3>
 <label for="rule-dsl">Definición</label>
 <textarea id="rule-dsl" rows="9">permit P03 "Nube privada del laboratorio"
   priority 100
@@ -133,20 +141,44 @@ tr.panel td{background:#f6faf8}
 <section id="s-decisiones" hidden>
 <h2>Decisiones</h2><p class="lead">Registro de por qué se permitió o negó cada acceso.</p>
 <div class="card"><h3>Ingreso a la red</h3><div class="tablewrap"><table id="t-dnet"><thead><tr><th>Hora</th><th>Usuario</th><th>Acción</th><th>Permiso</th><th>Decisión</th><th>Motivos</th></tr></thead><tbody></tbody></table></div></div>
-<div class="card"><h3>Recursos restringidos</h3><div class="tablewrap"><table id="t-dres"><thead><tr><th>Hora</th><th>Usuario</th><th>Permiso</th><th>Recurso</th><th>Resultado</th><th>Regla</th><th>Prioridad</th></tr></thead><tbody></tbody></table></div>
+<div class="card" id="dres-card"><h3>Recursos restringidos</h3><div class="tablewrap"><table id="t-dres"><thead><tr><th>Hora</th><th>Usuario</th><th>Permiso</th><th>Recurso</th><th>Resultado</th><th>Regla</th><th>Prioridad</th></tr></thead><tbody></tbody></table></div>
 <div class="row"><button type="button" class="alt" data-reload="decisiones">Actualizar</button></div></div>
+</section>
+
+<section id="s-permisos" hidden>
+<h2>Permisos</h2><p class="lead">Leyenda de los permisos de la plataforma y qué rol tiene cada uno. Se lee de <code>policy/permissions.yaml</code>, la fuente de verdad.</p>
+<div class="card"><div class="filters"><input type="search" id="perm-q" placeholder="Buscar por ID, nombre o descripción" aria-label="Buscar permiso">
+<label><input type="checkbox" id="perm-mine"> Solo los de mi rol</label></div>
+<div class="tablewrap"><table id="t-permisos"><thead><tr><th>ID</th><th>Permiso</th><th>Descripción</th><th>Roles</th></tr></thead><tbody></tbody></table></div></div>
 </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const ROLES = {it_specialist:'Especialista de TI', network_admin:'Administrador de red', super_admin:'Superadministrador'};
+const ROLES = {it_specialist:'Especialista de TI', network_admin:'Administrador de red', super_admin:'Superadministrador', academic:'Académico', guest:'Invitado'};
 const CLASSES = {academic:'Académico e invitados', operations:'Operación'};
 const STATUS = {pending:'Pendiente', approved:'Aprobada', rejected:'Rechazada', revoked:'Revocada', expired:'Vencida'};
+const RULE_STATUS = {active:['Activa','ok'], disabled:['Desactivada',''], draft:['Borrador','warn'], retired:['Eliminada','bad']};
 const DECISION = {permit:['Permitido','ok'], allow:['Permitido','ok'], deny:['Denegado','bad'], step_up:['Segundo factor','warn']};
+const CLOSE_REASON = {logout:'cerró sesión', 'idle-timeout':'inactividad', 'hard-timeout':'tiempo máximo de sesión',
+  replaced:'otra sesión en el mismo equipo', 'other-source':'uso desde otro origen', 'mac-moved':'el equipo cambió de puerto', admin:'revocada por un operador'};
 const ERR = {401:'La sesión no es válida o venció. Ingresa de nuevo en el portal y pega el token.',
   403:'Tu rol no tiene permiso para esta acción.', 503:'El servicio no está disponible. Intenta en unos minutos.'};
-let token = '';
+// Nombre en español de cada permiso (la descripción viene de la política).
+const PERM_ES = {P01:'Autenticarse', P02:'Acceder a la red', P03:'Acceder a un servicio', P04:'Leer recursos', P05:'Ejecutar operaciones',
+  P06:'Ver estado de la red', P07:'Ver tráfico', P08:'Ver eventos y registros', P09:'Ver alertas', P10:'Analizar incidentes',
+  P11:'Gestionar alertas', P12:'Ejecutar mitigaciones', P13:'Aislar nodos', P14:'Gestionar cuentas locales', P15:'Asignar roles',
+  P16:'Gestionar permisos', P17:'Gestionar políticas de acceso', P18:'Gestionar políticas de seguridad', P19:'Gestionar reglas de red',
+  P20:'Gestionar segmentación', P21:'Gestionar dispositivos de red', 'P22-OP':'Operar el controlador SDN', 'P22-CFG':'Configurar el controlador SDN',
+  P23:'Gestionar mecanismos de seguridad', P24:'Gestionar administradores', P25:'Auditar operaciones', P26:'Gestionar configuración global',
+  P27:'Gestionar recuperación', P28:'Solicitar elevación', P29:'Aprobar elevación', P30:'Registrar dispositivo privilegiado',
+  P31:'Gestionar sesiones', P32:'Aprobar acciones de alto impacto', P33:'Ajustar umbrales de detección', P34:'Gestionar claves y certificados',
+  P35:'Solicitar registro de dispositivo', P36:'Retención y exportación de auditoría'};
+// Sección → capacidad que la muestra (la decide /me con la política; el servicio vuelve a comprobarla).
+const SECTION_CAP = {alertas:'alerts', operadores:'operators_read', puestos:'workstations', directorio:'directory',
+  reglas:'rules_read', elevaciones:'elevations_read', decisiones:'decisions', permisos:null};
+let token = '', me = null;
 try { token = sessionStorage.getItem('sdn-console') || ''; } catch {}
+const can = cap => !cap || !me || !!me.capabilities[cap];
 
 function say(text, ok) { const m = $('msg'); m.textContent = text || ''; m.className = ok ? 'ok' : ''; m.hidden = !text; }
 function node(tag, text, cls) { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
@@ -174,15 +206,27 @@ function decisionTag(v) {
   const key = String(v || '').toLowerCase(), known = DECISION[key];
   return known ? tag(known[0], known[1]) : tag(v || '');
 }
-function fill(id, rows, empty) {
+function cell(tr, v) { const td = tr.insertCell(); if (v instanceof Node) td.append(v); else td.textContent = v ?? ''; if (v instanceof HTMLElement && v.dataset.actions) td.className = 'actions'; return td; }
+function empty(id, text) { const body = $(id).querySelector('tbody'); body.replaceChildren(); const td = body.insertRow().insertCell(); td.colSpan = 9; td.className = 'empty'; td.textContent = text; }
+function fill(id, rows, text) {
+  if (!rows.length) return empty(id, text);
   const body = $(id).querySelector('tbody'); body.replaceChildren();
-  if (!rows.length) { const td = body.insertRow().insertCell(); td.colSpan = 9; td.className = 'empty'; td.textContent = empty; return; }
-  for (const r of rows) {
-    const tr = body.insertRow();
-    r.forEach((v, i) => { const td = tr.insertCell(); if (v instanceof Node) td.append(v); else td.textContent = v ?? ''; if (v instanceof HTMLElement && v.tagName === 'SPAN' && v.dataset.actions) td.className = 'actions'; });
+  for (const r of rows) { const tr = body.insertRow(); r.forEach(v => cell(tr, v)); }
+}
+function actions(...buttons) { const s = node('span'); s.dataset.actions = '1'; s.append(...buttons.filter(Boolean)); return s; }
+// Filas con un panel de detalle debajo; `rows` da [celdas, (panelTd, row) => contenido].
+function fillPanels(id, rows, text) {
+  if (!rows.length) return empty(id, text);
+  const body = $(id).querySelector('tbody'); body.replaceChildren();
+  const cols = $(id).querySelectorAll('thead th').length;
+  for (const {cells, panel} of rows) {
+    const tr = body.insertRow(), pr = body.insertRow(); pr.className = 'panel'; pr.hidden = true;
+    const pc = pr.insertCell(); pc.colSpan = cols;
+    const toggle = async () => { pr.hidden = !pr.hidden; if (!pr.hidden) { pc.replaceChildren(node('span', 'Cargando…', 'note')); await run(() => panel(pc)); } };
+    cells(toggle).forEach(v => cell(tr, v));
   }
 }
-function actions(...buttons) { const s = node('span'); s.dataset.actions = '1'; s.append(...buttons); return s; }
+function kv(pairs) { const dl = node('dl', null, 'kv'); for (const [k, v] of pairs) { if (v == null || v === '' || (Array.isArray(v) && !v.length)) continue; dl.append(node('dt', k)); const dd = node('dd'); v instanceof Node ? dd.append(v) : (dd.textContent = Array.isArray(v) ? v.join(', ') : String(v)); dl.append(dd); } return dl; }
 
 async function api(path, method = 'GET', body = null) {
   const opts = {method, headers: {'X-Session': token}};
@@ -190,19 +234,23 @@ async function api(path, method = 'GET', body = null) {
   let r;
   try { r = await fetch(path, opts); } catch { throw new Error('No se pudo contactar a la consola. Revisa tu conexión.'); }
   let data = {}; try { data = await r.json(); } catch {}
-  if (!r.ok) throw new Error(ERR[r.status] || ('No se pudo completar (' + r.status + (data.detail ? ': ' + data.detail : '') + ').'));
+  if (!r.ok) { const e = new Error(ERR[r.status] || ('No se pudo completar (' + r.status + (data.detail ? ': ' + (typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)) : '') + ').')); e.status = r.status; throw e; }
   return data;
 }
 async function run(fn) { say(''); try { await fn(); } catch (e) { say(e.message); } }
 
-// R4: cada evento de la cadena con su etiqueta y una línea legible.
+// Alertas: cada evento con su etiqueta y una línea legible.
 const ALERT_KINDS = {
   AnomalyDetected: ['Ataque detectado', 'bad'], IncidentOpened: ['Incidente abierto', 'bad'],
   MitigationApplied: ['Mitigación aplicada', 'warn'], MitigationVerified: ['Mitigación verificada', 'ok'],
-  MitigationExpired: ['Mitigación liberada', 'ok'], DeviceRegistered: ['Dispositivo registrado', ''],
-  DeviceRevoked: ['Dispositivo revocado', ''],
+  MitigationExpired: ['Mitigación liberada', 'ok'], DeviceRegistered: ['Dispositivo en uso', 'warn'],
+  SessionClosed: ['Dispositivo liberado', 'ok'], DeviceRevoked: ['Dispositivo revocado', ''],
 };
 const pps = n => Math.round(n || 0).toLocaleString('es-PE') + ' pps';
+function seat(p, mac) {
+  const where = p.workstation ? p.workstation + (p.host ? ' (' + p.host + ')' : '') : 'equipo fuera del mapa de puestos';
+  return where + ' · ' + (mac || '');
+}
 function summary(a) {
   const p = a.payload || {}, inc = p.incident || (a.correlation || {}).incident || '';
   const origins = (p.origins || []).map(o => o.mac + ' (SW' + (o.switch || '').slice(-1) + ', puerto ' + o.port + ')').join(', ');
@@ -212,8 +260,44 @@ function summary(a) {
     case 'MitigationApplied': return inc + ' · regla 1000 en ' + (p.switches || []).map(s => 'SW' + s.slice(-1)).join(', ');
     case 'MitigationVerified': return inc + ' · ' + pps((p.rates_before || {}).pps) + ' → ' + pps((p.rates_after || {}).pps) + (p.meets_objective ? ' · cumple' : ' · no cumple');
     case 'MitigationExpired': return inc + ' · la regla venció y se retiró';
+    case 'DeviceRegistered': return (p.owner || '') + ' (' + (ROLES[p.role] || p.role || '') + ') entró en ' + seat(p, p.mac);
+    case 'SessionClosed': return (p.identity || '') + ' (' + (ROLES[p.profile_or_role] || p.profile_or_role || '') + ') salió de ' + seat(p, p.device) + ' · ' + (CLOSE_REASON[p.reason] || p.reason || '');
+    case 'DeviceRevoked': return (p.owner || '') + ' · ' + seat(p, p.mac);
     default: return 'Ver detalle';
   }
+}
+
+function ruleDetail(r) {
+  return async pc => {
+    const [d, v] = await Promise.all([api('/admin/rules/' + encodeURIComponent(r.rule_id)), api('/admin/rules/' + encodeURIComponent(r.rule_id) + '/versions')]);
+    const x = d.rule || r, res = x.resource_expr || {};
+    const box = node('div', null, 'panelbox');
+    box.append(kv([['Permiso', x.permission ? x.permission + ' · ' + (PERM_ES[x.permission] || '') : ''], ['Acción', x.action],
+      ['Recurso', res.type ? res.type + ':' + (res.id || '*') : ''], ['Vigencia', (x.valid_from || '') + ' → ' + (x.valid_to || 'sin fin')],
+      ['Versión', x.version], ['Creada por', (x.created_by || '') + (x.created_at ? ' · ' + when(x.created_at) : '')], ['Última modificación', when(x.updated_at)]]));
+    box.append(node('h4', 'Definición'), node('pre', x.dsl_text || '(sin texto DSL)', 'out'));
+    if (can('rules_manage')) box.append(actions(btn('Copiar al editor', () => { $('rule-dsl').value = x.dsl_text || ''; $('rule-dsl').focus(); say('Definición copiada al editor. Al crearla se guarda como una regla nueva.', true); }, 'alt')));
+    const vt = node('table'); vt.innerHTML = '<thead><tr><th>Versión</th><th>Fecha</th><th>Autor</th><th>Motivo</th><th>Estado</th></tr></thead><tbody></tbody>';
+    const vb = vt.querySelector('tbody');
+    for (const it of v.versions || []) { const tr = vb.insertRow(); const st = (it.snapshot || {}).status; const k = RULE_STATUS[st];
+      [it.version, when(it.created_at), it.created_by || '', it.reason || '', k ? tag(k[0], k[1]) : (st || '')].forEach(c => cell(tr, c)); }
+    box.append(node('h4', 'Historial'), vt);
+    pc.replaceChildren(box);
+  };
+}
+
+function profileDetail(u) {
+  return async pc => {
+    let p;
+    try { p = await api('/admin/idp/users/' + encodeURIComponent(u.uid) + '/profile'); }
+    catch (e) { if (e.status === 404) { pc.replaceChildren(node('p', 'Esta cuenta existe en LDAP pero no tiene ficha en el directorio académico (no hay cursos, ciclo ni equipos registrados). Para el login basta la cuenta; las reglas que miran cursos o ciclo no la alcanzan.', 'note')); return; } throw e; }
+    const devices = (p.devices || []).map(d => [d.mac, d.building && 'pabellón ' + d.building, d.floor != null && 'piso ' + d.floor, d.zone].filter(Boolean).join(' · '));
+    const box = node('div', null, 'panelbox');
+    box.append(kv([['Nombre', p.display_name], ['Tipo', p.employee_type === 'student' ? 'Estudiante' : p.employee_type === 'professor' ? 'Docente' : p.employee_type],
+      ['Estado', p.active ? tag('Vigente', 'ok') : tag('No vigente', 'bad')], ['Departamento', p.department], ['Ciclo', p.cycle],
+      ['Cursos', p.courses], ['Posgrado', p.postgraduate], ['Equipos', devices], ['ID de persona', p.person_id]]));
+    pc.replaceChildren(box);
+  };
 }
 
 const loaders = {
@@ -226,10 +310,17 @@ const loaders = {
     }), 'Sin alertas por ahora.');
   },
   operadores: async () => {
+    const manage = can('operators_manage'), mine = (me && me.manageable_roles) || [];
+    $('op-form').hidden = !manage; $('op-cols').style.gridTemplateColumns = manage ? '' : '1fr';
+    $('op-lead').textContent = manage ? 'Cuentas del personal que gestiona la red. Quién puede crear cada rol lo decide el IAM.'
+      : 'Especialistas de TI registrados. La creación y gestión de cuentas corresponde al administrador de red o al superadministrador.';
+    const sel = $('op-role'), keep = sel.value; sel.replaceChildren(...mine.map(r => { const o = node('option', ROLES[r]); o.value = r; return o; }));
+    if (mine.includes(keep)) sel.value = keep;
     const d = await api('/admin/operators');
-    fill('t-operadores', d.operators.map(o => [o.username, ROLES[o.role] || o.role, actions(
-      btn('Editar', () => { $('op-user').value = o.username; $('op-role').value = o.role; $('op-pass').focus(); }, 'link'),
-      danger('Eliminar', () => run(async () => { await api('/admin/operators/' + encodeURIComponent(o.username), 'DELETE'); say('Operador eliminado.', true); await loaders.operadores(); })))]),
+    fill('t-operadores', d.operators.map(o => [o.username, ROLES[o.role] || o.role,
+      manage && mine.includes(o.role) && !(me && me.identity === o.username) ? actions(
+        btn('Editar', () => { $('op-user').value = o.username; $('op-role').value = o.role; $('op-pass').focus(); }, 'link'),
+        danger('Eliminar', () => run(async () => { await api('/admin/operators/' + encodeURIComponent(o.username), 'DELETE'); say('Operador eliminado.', true); await loaders.operadores(); }))) : '']),
       'No hay operadores.');
   },
   puestos: async () => {
@@ -241,26 +332,41 @@ const loaders = {
   },
   directorio: async () => {
     const d = await api('/admin/idp/users');
-    fill('t-directorio', d.users.map(u => [u.uid, u.cn || '', actions(
-      btn('Editar', () => { $('idp-uid').value = u.uid; $('idp-cn').value = u.cn || ''; $('idp-pass').focus(); }, 'link'),
-      danger('Eliminar', () => run(async () => { await api('/admin/idp/users/' + encodeURIComponent(u.uid), 'DELETE'); say('Cuenta eliminada.', true); await loaders.directorio(); })))]),
-      'No hay cuentas.');
+    fillPanels('t-directorio', d.users.map(u => ({
+      cells: toggle => [u.uid, u.cn || '', actions(
+        btn('Ver detalle', toggle, 'link'),
+        btn('Editar', () => { $('idp-uid').value = u.uid; $('idp-cn').value = u.cn || ''; $('idp-pass').focus(); }, 'link'),
+        danger('Eliminar', () => run(async () => { await api('/admin/idp/users/' + encodeURIComponent(u.uid), 'DELETE'); say('Cuenta eliminada.', true); await loaders.directorio(); })))],
+      panel: profileDetail(u)})), 'No hay cuentas.');
   },
   reglas: async () => {
+    const manage = can('rules_manage');
+    $('rule-form').hidden = !manage;
     const d = await api('/admin/rules');
-    fill('t-reglas', d.rules.map(r => [r.rule_id || '', r.name || '', r.effect === 'permit' ? tag('Permite', 'ok') : r.effect === 'deny' ? tag('Deniega', 'bad') : r.effect || '', r.priority ?? '', r.status || '']), 'No hay reglas.');
+    fillPanels('t-reglas', d.rules.map(r => {
+      const st = RULE_STATUS[r.status];
+      return {cells: toggle => [r.rule_id || '', r.name || '', r.effect === 'permit' ? tag('Permite', 'ok') : r.effect === 'deny' ? tag('Deniega', 'bad') : r.effect || '',
+        r.priority ?? '', st ? tag(st[0], st[1]) : r.status || '', actions(
+          btn('Ver detalle', toggle, 'link'),
+          manage && (r.status === 'active' || r.status === 'disabled') && btn(r.status === 'active' ? 'Desactivar' : 'Activar', () => run(async () => {
+            await api('/admin/rules/' + encodeURIComponent(r.rule_id), 'PATCH', {status: r.status === 'active' ? 'disabled' : 'active', reason: r.status === 'active' ? 'desactivada desde la consola' : 'activada desde la consola'});
+            say(r.status === 'active' ? 'Regla desactivada. Deja de aplicarse en la próxima decisión.' : 'Regla activada.', true); await loaders.reglas(); }), 'link'),
+          manage && danger('Eliminar', () => run(async () => { await api('/admin/rules/' + encodeURIComponent(r.rule_id), 'DELETE'); say('Regla eliminada. Su historial se conserva para la auditoría.', true); await loaders.reglas(); })))],
+        panel: ruleDetail(r)};
+    }), 'No hay reglas.');
   },
   elevaciones: async () => {
     const d = await api('/admin/elevations');
     const body = $('t-elevaciones').querySelector('tbody'); body.replaceChildren();
-    if (!d.elevations.length) { fill('t-elevaciones', [], 'No hay solicitudes.'); return; }
-    const refresh = () => run(loaders.elevaciones);
+    if (!d.elevations.length) { empty('t-elevaciones', 'No hay solicitudes.'); return; }
+    const decide = can('elevations_decide');
     for (const e of d.elevations) {
       const tr = body.insertRow();
       const panel = body.insertRow(); panel.className = 'panel'; panel.hidden = true;
       const kind = e.status === 'approved' ? 'ok' : (e.status === 'rejected' || e.status === 'revoked') ? 'bad' : e.status === 'pending' ? 'warn' : '';
-      [e.identity_id || '', e.resource_id || '', span(e.ttl_s), tag(STATUS[e.status] || e.status || '', kind)].forEach(v => { const td = tr.insertCell(); v instanceof Node ? td.append(v) : (td.textContent = v); });
+      [e.identity_id || '', e.resource_id || '', span(e.ttl_s), tag(STATUS[e.status] || e.status || '', kind)].forEach(v => cell(tr, v));
       const act = tr.insertCell(); act.className = 'actions';
+      if (!decide) continue;
       act.append(btn('Aprobar', () => { panel.hidden = !panel.hidden; }, 'link'),
         danger('Rechazar', () => run(async () => { await api('/admin/elevations/' + e.elevation_id + '/reject', 'POST', {reason: 'rechazada'}); say('Solicitud rechazada.', true); await loaders.elevaciones(); })),
         danger('Revocar', () => run(async () => { await api('/admin/elevations/' + e.elevation_id + '/revoke', 'POST', {reason: 'revocada'}); say('Acceso revocado.', true); await loaders.elevaciones(); })));
@@ -274,15 +380,47 @@ const loaders = {
     }
   },
   decisiones: async () => {
-    const [net, res] = await Promise.all([api('/admin/decisions'), api('/admin/policy-decisions')]);
+    const withRes = can('policy_decisions');
+    $('dres-card').hidden = !withRes;
+    const [net, res] = await Promise.all([api('/admin/decisions'), withRes ? api('/admin/policy-decisions') : {decisions: []}]);
     fill('t-dnet', net.decisions.map(d => [when(d.ts), (d.subject && (d.subject.identity || d.subject.population)) || '', d.action || '', d.permission || '', decisionTag(d.decision), (d.reasons || []).join(', ')]), 'Sin decisiones registradas.');
     fill('t-dres', res.decisions.map(d => [when(d.ts), d.subject_id || '', d.permission || '', d.resource_id || '', decisionTag(d.result), d.matched_rule_id || '', d.priority ?? '']), 'Sin decisiones registradas.');
   },
+  permisos: async () => {
+    if (!permCache) permCache = (await api('/permissions')).permissions;
+    renderPermissions();
+  },
 };
 
+let permCache = null;
+function renderPermissions() {
+  const q = $('perm-q').value.trim().toLowerCase(), onlyMine = $('perm-mine').checked, role = me && me.role;
+  const order = ['academic', 'it_specialist', 'network_admin', 'super_admin'];
+  const rows = permCache.filter(p => (!onlyMine || p.roles.includes(role)) &&
+    (!q || [p.id, p.name, PERM_ES[p.id] || '', p.description].join(' ').toLowerCase().includes(q)));
+  const body = $('t-permisos').querySelector('tbody'); body.replaceChildren();
+  if (!rows.length) return empty('t-permisos', 'Ningún permiso coincide.');
+  for (const p of rows) {
+    const tr = body.insertRow(); if (role && p.roles.includes(role)) tr.className = 'mine';
+    const name = node('div'); name.append(node('strong', PERM_ES[p.id] || p.name), node('div', p.name, 'note'));
+    const chips = node('div', null, 'chips');
+    const held = order.filter(r => p.roles.includes(r));
+    held.length ? chips.append(...held.map(r => tag(ROLES[r], r === role ? 'ok' : ''))) : chips.append(node('span', p.plane === 'pre_session' ? 'Todos (antes de la sesión)' : p.plane === 'network' ? 'Según el perfil de red de cada población' : 'Sin asignar', 'note'));
+    [p.id, name, p.description, chips].forEach(v => cell(tr, v));
+  }
+}
+$('perm-q').oninput = () => permCache && renderPermissions();
+$('perm-mine').onchange = () => permCache && renderPermissions();
+
 let current = '', timer = null;
+function allowedSections() { return Object.keys(loaders).filter(n => can(SECTION_CAP[n])); }
+function applyRole() {
+  document.querySelectorAll('nav a').forEach(a => { a.hidden = !can(SECTION_CAP[a.hash.slice(1)]); });
+}
 function show() {
-  const name = loaders[location.hash.slice(1)] ? location.hash.slice(1) : 'alertas';
+  const allowed = allowedSections(), wanted = location.hash.slice(1);
+  const name = allowed.includes(wanted) ? wanted : allowed[0] || 'permisos';
+  if (token && me && wanted && wanted !== name) history.replaceState(null, '', '#' + name);
   current = name; say('');
   document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 's-' + name);
   document.querySelectorAll('nav a').forEach(a => a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -292,15 +430,20 @@ function show() {
   if (name === 'alertas') timer = setInterval(() => loaders.alertas().catch(() => {}), 3000);
 }
 function session() {
-  $('tok-state').textContent = token ? 'Sesión activa' : 'Sin sesión';
+  $('tok-state').textContent = token ? 'Sesión activa' + (me ? ' · ' + (me.identity ? me.identity + ', ' : '') + (ROLES[me.role] || me.role || '') : '') : 'Sin sesión';
   $('tok-clear').hidden = !token; $('tok-save').hidden = !!token; $('tok').hidden = !!token;
   $('tok').closest('label').hidden = !!token;
   if (token) $('session-bar').classList.remove('need');
 }
-function setToken(v) { token = v; try { v ? sessionStorage.setItem('sdn-console', v) : sessionStorage.removeItem('sdn-console'); } catch {} $('tok').value = ''; session(); show(); }
+async function loadMe() {
+  me = null; permCache = null;
+  if (token) { try { me = await api('/me'); } catch (e) { say(e.message); } }
+  applyRole(); session();
+}
+async function setToken(v) { token = v; try { v ? sessionStorage.setItem('sdn-console', v) : sessionStorage.removeItem('sdn-console'); } catch {} $('tok').value = ''; await loadMe(); show(); }
 $('tok-save').onclick = () => $('tok').value.trim() ? setToken($('tok').value.trim()) : say('Pega el token que copiaste del portal.');
 $('tok').onkeydown = e => { if (e.key === 'Enter') $('tok-save').click(); };
-$('tok-clear').onclick = () => { setToken(''); say('Sesión cerrada en la consola.', true); };
+$('tok-clear').onclick = async () => { await setToken(''); say('Sesión cerrada en la consola.', true); };
 document.querySelectorAll('[data-reload]').forEach(b => b.onclick = () => run(loaders[b.dataset.reload]));
 
 const val = id => $(id).value.trim();
@@ -341,5 +484,5 @@ $('rule-validate').onclick = () => run(() => rule('/admin/rules/validate'));
 $('rule-preview').onclick = () => run(() => rule('/admin/rules/preview'));
 $('rule-create').onclick = () => run(() => rule('/admin/rules', true));
 
-window.onhashchange = show; session(); show();
+window.onhashchange = show; session(); loadMe().then(show);
 </script></body></html>

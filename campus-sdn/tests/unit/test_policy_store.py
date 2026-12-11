@@ -183,7 +183,8 @@ def test_apply_migrations_executes_each_statement_in_order():
     versions = [params[0] for query, params in conn.executed
                 if "INSERT INTO schema_migrations" in query]
     assert versions == ["001_directory.sql", "002_policy.sql",
-                        "003_decision_priority.sql"]
+                        "003_decision_priority.sql",
+                        "004_rule_retired.sql"]
 
     def first_index(needle):
         return next(i for i, query in enumerate(queries) if needle in query)
