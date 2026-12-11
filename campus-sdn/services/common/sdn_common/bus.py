@@ -85,6 +85,27 @@ def consume_events(bus_url: str, queue: str, bindings: list[str],
     """
     MAX_RETRIES = 5
     parameters = pika.URLParameters(bus_url)
+    seen: set[str] = set()
+    attempts: dict[str, int] = {}
+    # El consumo sobrevive a la pérdida del bus: si RabbitMQ corta la
+    # conexión (reinicio, latidos perdidos con el servidor saturado), se
+    # reconecta y vuelve a declarar la cola. Sin esto el hilo moría en
+    # silencio y el servicio seguía «healthy» sin consumir (slice,
+    # 2026-12-10: 37 h con todas las colas sin consumidores).
+    while True:
+        try:
+            _consume_once(parameters, queue, bindings, handler, prefetch,
+                          seen, attempts, MAX_RETRIES)
+        except Exception as error:
+            print(f"bus: consumo de {queue} interrumpido ({error!r}); "
+                  "reconexión en 5 s", flush=True)
+        time.sleep(5)
+
+
+def _consume_once(parameters, queue: str, bindings: list[str], handler,
+                  prefetch: int, seen: set, attempts: dict,
+                  max_retries: int) -> None:
+    """Una conexión: declara, enlaza y consume hasta que se corte."""
     while True:
         try:
             connection = pika.BlockingConnection(parameters)
@@ -111,12 +132,9 @@ def consume_events(bus_url: str, queue: str, bindings: list[str],
         channel.queue_bind(queue=queue, exchange=EXCHANGE,
                            routing_key=routing_key)
 
-    seen: set[str] = set()
-    attempts: dict[str, int] = {}
-
     def reject(event_id: str, delivery_tag: int) -> None:
         count = attempts.get(event_id, 0) + 1
-        if count >= MAX_RETRIES:
+        if count >= max_retries:
             attempts.pop(event_id, None)
             channel.basic_nack(delivery_tag, requeue=False)  # → DLQ
         else:
@@ -140,4 +158,10 @@ def consume_events(bus_url: str, queue: str, bindings: list[str],
             reject(event_id, method.delivery_tag)
 
     channel.basic_consume(queue=queue, on_message_callback=on_message)
-    channel.start_consuming()
+    try:
+        channel.start_consuming()
+    finally:
+        try:
+            connection.close()
+        except Exception:
+            pass
