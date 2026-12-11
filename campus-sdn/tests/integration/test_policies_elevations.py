@@ -132,3 +132,40 @@ def test_degraded_store_rejects_writes(client, monkeypatch):
         "identity_id": "USR-0300", "resource_id": "lab-projects",
         "ttl_s": 86400, "reason": "x"})
     assert response.status_code == 503
+
+
+def test_revoke_withdraws_the_rule_with_real_i2_reply(client, store,
+                                                      monkeypatch):
+    """Con la respuesta real de I2 ({"status": "APPLIED", …}) la cookie se
+    guarda al aprobar y la revocación manda el WITHDRAW. Antes el estado
+    de I2 pisaba el propio, la cookie no se guardaba y la regla quedaba
+    instalada en el switch tras revocar."""
+    monkeypatch.setenv("I2_URL", "http://adapter:8090")
+    store.sessions = [{"token": "S1", "identity": "USR-0300",
+                       "device": PC1, "profile_or_role": "academic"}]
+    orders = []
+
+    class Reply:
+        status_code = 200
+
+        def __init__(self, order):
+            self.order = order
+
+        def json(self):
+            if self.order["order"] == "WITHDRAW":
+                return {"status": "WITHDRAWN", "removed": 1}
+            return {"status": "APPLIED", "rules": ["r1"],
+                    "switches": ["of:0000000000000003"],
+                    "confirmed_at": "2026-12-11T11:00:00Z"}
+
+    monkeypatch.setattr(elevations_module.httpx, "post",
+                        lambda url, json, **kw: orders.append(json)
+                        or Reply(json))
+    elevation_id = ask(client)
+    assert approve(client, elevation_id).status_code == 200
+    row = next(r for r in store.rows("policy_elevations")
+               if r["elevation_id"] == elevation_id)
+    assert row["order_cookies"] == [f"S1:elevation:{elevation_id}"]
+    client.post(f"/elevations/{elevation_id}/revoke", json={"reason": "fin"})
+    withdraw = [o for o in orders if o["order"] == "WITHDRAW"]
+    assert [o["context"]["cookie"] for o in withdraw] == row["order_cookies"]

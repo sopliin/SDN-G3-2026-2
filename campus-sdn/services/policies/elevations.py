@@ -48,7 +48,10 @@ def _send_order(order: dict) -> dict:
     if response.status_code >= 400:
         return {"status": "rejected", "code": response.status_code,
                 "detail": body.get("detail", "")}
-    return {"status": "applied", **body}
+    # El estado propio va al final: la respuesta de I2 trae su "status"
+    # ("APPLIED") y, puesto después, pisaba este; apply_elevation no
+    # guardaba la cookie y la revocación no retiraba la regla del switch.
+    return {**body, "status": "applied"}
 
 
 def _identity(session: str | None, body: dict) -> str | None:
