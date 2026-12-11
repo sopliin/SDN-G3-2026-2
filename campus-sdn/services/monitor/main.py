@@ -288,7 +288,8 @@ def _is_mitigation_rule(rule: dict, target: str, macs: list[str]) -> bool:
 def release_mitigation(state: dict, rules: list[dict],
                        now: float) -> list[dict]:
     """Detecta las mitigaciones liberadas: la regla 1000 se vio instalada
-    y ya no está (venció su hard_timeout = TTL o fue retirada). Devuelve
+    y ya no está (ONOS la retiró tras TTL segundos sin tráfico que coincida,
+    o fue retirada por orden). Devuelve
     los `MitigationExpired` a publicar, con la duración medida, y saca
     esos incidentes de `state`. Una regla que aún no aparece en las
     estadísticas no cuenta como liberada (el sondeo de ONOS va a 1 s)."""

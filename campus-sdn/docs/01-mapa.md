@@ -279,7 +279,7 @@ Y una tabla de respuesta rápida para ubicarse sin leer todo:
 | [audit/](../services/audit/) | **Construido** — consume el catálogo completo (`#`); los huecos de secuencia quedan declarados (P11); I7 de solo lectura |
 | [console/](../services/console/) | **Construido** — alertas en vivo; SSO del operador contra el IAM |
 | [sensor_adapter/](../services/sensor_adapter/) | **Construido** — agrega el EVE de Suricata en `MetricSample` reales por destino y ventana |
-| [controller_adapter/](../services/controller_adapter/) | **Construido** — implementa I2: `APPLY_PROFILE`, `APPLY_MITIGATION` y `WITHDRAW` como flujos ONOS con la escalera del LLD (prioridades 1000/200, cookies por tipo, `hard_timeout = ttl`, retiro por cookie); confirma con `MitigationApplied` |
+| [controller_adapter/](../services/controller_adapter/) | **Construido** — implementa I2: `APPLY_PROFILE`, `APPLY_MITIGATION` y `WITHDRAW` como flujos ONOS con la escalera del LLD (prioridades 1000/200, cookies por tipo, vencimiento por inactividad de `ttl` segundos gestionado por ONOS, retiro por selectores); confirma con `MitigationApplied` |
 
 ### 5.5 `tests/` — la evidencia por niveles
 

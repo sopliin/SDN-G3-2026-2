@@ -80,7 +80,7 @@ Escenario: un académico autenticado (h1) inunda el servidor web de la intranet 
 | 7 | Contador de h4 | cae al tope del meter (≈1000 pps) | mitigación efectiva |
 | 8 | Ping de h2 | sigue respondiendo; ninguna regla 1000 para la MAC de h2 | sin daño colateral ni bloqueo del legítimo |
 | 9 | Consola → *Consultar alertas* | `AnomalyDetected` (destino `10.0.0.104`, origen = MAC de h1) e `IncidentOpened` (`INC-…`) | registro del incidente |
-| 10 | Detener hping3 (Ctrl+C) y esperar el TTL (60 s) | la regla 1000 desaparece sola de T4 | liberación por `hard_timeout = ttl` |
+| 10 | Detener hping3 (Ctrl+C) y esperar el TTL (60 s) | la regla 1000 desaparece sola de T4 ~60 s después del último paquete; el meter, ~2 s más tarde | liberación por inactividad: ONOS guarda `timeout = ttl` y retira la regla tras `ttl` s sin paquetes que coincidan (en OVS la regla no lleva `idle_timeout` ni `hard_timeout`; medido el 2026-12-10) |
 | 11 | En srv2, con el token de ADM-BENCH (P10): `curl -s -H 'X-Session: <token>' http://10.0.0.12:8005/incidents \| python3 -m json.tool` | el incidente `closed` con `released_at` y `duration_s` | liberación registrada con su duración |
 | 12 | Variante distribuida: h1 y h2 atacan a la vez (cliente legítimo: el gateway, `ping 10.0.0.104` desde `ssh ubuntu@10.20.12.185`) | dos reglas 1000, una por atacante | atribución de cada atacante |
 
