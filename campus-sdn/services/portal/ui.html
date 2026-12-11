@@ -206,7 +206,15 @@ $('elevation').onsubmit = async e => {
   e.preventDefault();
   const body = Object.fromEntries(new FormData(e.target));
   const r = await post('/elevation', {...body, ttl_s:Number(body.ttl_s), session:current.token}, e.submitter);
-  r.ok ? say('Solicitud enviada.', true) : say(ERRORS[r.status] || 'No se pudo registrar la solicitud.');
+  const why = {
+    'subject not found': 'Tu cuenta no tiene ficha en el directorio académico (cursos, ciclo), así que no puede pedir acceso a recursos restringidos. La ficha la registra la universidad.',
+    'resource not found': 'Ese recurso ya no está disponible.',
+    'resource is not restricted': 'Ese recurso no necesita solicitud: si te corresponde, ya tienes acceso.',
+    'reason required': 'Escribe el motivo de la solicitud.',
+    'ttl not allowed': 'Elige una de las duraciones de la lista.',
+  }[r.data.detail];
+  r.ok ? say('Solicitud enviada. Un administrador la revisará.', true)
+       : say(why || ERRORS[r.status] || 'No se pudo registrar la solicitud.');
 };
 guestUi(); render();
 </script></body></html>
