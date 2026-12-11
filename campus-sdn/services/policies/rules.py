@@ -166,6 +166,8 @@ def update_rule(store, rule_id: str, changes: dict, *,
         rule, errors = _parse_and_validate(store, dsl)
         if errors:
             raise DslError(errors)
+        if rule.get("permission") != current.get("permission"):
+            raise ValueError("permission and rule_id are immutable")
         updates.update({
             "dsl_text": dsl,
             "subject_expr": rule.get("when"),

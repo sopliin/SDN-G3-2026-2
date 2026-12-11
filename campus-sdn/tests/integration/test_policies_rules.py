@@ -196,3 +196,27 @@ def test_it_cannot_delete_rule(client_as_ti, store):
     response = client_as_ti.delete(f"/rules/{rule_id}",
                                    headers={"X-Session": "S-TI"})
     assert response.status_code == 403
+
+
+def test_edit_rule_dsl_keeps_id_and_bumps_version(client, store):
+    created = client.post("/rules", json={"dsl": DSL_TELECOM,
+                                          "created_by": "USR-ADMIN"})
+    rule_id = created.json()["rule"]["rule_id"]
+    edited = DSL_TELECOM.replace("priority 100", "priority 150")
+    assert edited != DSL_TELECOM
+    response = client.patch(f"/rules/{rule_id}", json={"dsl": edited})
+    assert response.status_code == 200
+    row = response.json()["rule"]
+    assert row["rule_id"] == rule_id
+    assert row["priority"] == 150 and row["version"] == 2
+    assert row["dsl_text"] == edited
+
+
+def test_edit_rule_cannot_change_permission(client):
+    created = client.post("/rules", json={"dsl": DSL_TELECOM,
+                                          "created_by": "USR-ADMIN"})
+    rule_id = created.json()["rule"]["rule_id"]
+    other = DSL_TELECOM.replace("P03", "P04", 1)
+    assert other != DSL_TELECOM
+    response = client.patch(f"/rules/{rule_id}", json={"dsl": other})
+    assert response.status_code in (409, 422)

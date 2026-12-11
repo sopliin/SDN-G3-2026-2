@@ -49,6 +49,7 @@ tr.panel td{background:#f6faf8}
 .note{color:var(--mute);font-size:.9rem;margin:.2rem 0 0}
 .filters{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;margin-bottom:.8rem}.filters input[type=search]{max-width:20rem}
 .filters label{display:flex;gap:.4rem;align-items:center;margin:0;font-weight:400}.filters input[type=checkbox]{width:auto}
+#t-reglas td:first-child{white-space:nowrap}
 tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
 @media(max-width:56rem){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--sideline)}nav{display:flex;overflow-x:auto}nav a{white-space:nowrap}.cols{grid-template-columns:1fr}}
 </style></head><body>
@@ -117,7 +118,8 @@ tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
 <section id="s-reglas" hidden>
 <h2>Reglas de acceso</h2><p class="lead">Una regla afecta a toda la comunidad. Valídala y previsualiza su impacto antes de crearla.</p>
 <div class="card"><div class="tablewrap"><table id="t-reglas"><thead><tr><th>ID</th><th>Nombre</th><th>Efecto</th><th>Prioridad</th><th>Estado</th><th></th></tr></thead><tbody></tbody></table></div></div>
-<div class="card" id="rule-form"><h3>Nueva regla</h3>
+<div class="card" id="rule-form"><h3 id="rule-title">Nueva regla</h3>
+<p class="note" id="rule-editing" hidden></p>
 <label for="rule-dsl">Definición</label>
 <textarea id="rule-dsl" rows="9">permit P03 "Nube privada del laboratorio"
   priority 100
@@ -128,7 +130,7 @@ tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
    and "SDN" in subject.courses
    and context.building = "V"
   from 2026-08-01 to 2026-12-31</textarea>
-<div class="row"><button type="button" class="alt" id="rule-validate">Validar</button><button type="button" class="alt" id="rule-preview">Previsualizar impacto</button><button type="button" id="rule-create">Crear regla</button></div>
+<div class="row"><button type="button" class="alt" id="rule-validate">Validar</button><button type="button" class="alt" id="rule-preview">Previsualizar impacto</button><button type="button" id="rule-create">Crear regla</button><button type="button" class="alt" id="rule-cancel" hidden>Cancelar edición</button></div>
 <pre class="out" id="rule-out" hidden></pre></div>
 </section>
 
@@ -276,7 +278,7 @@ function ruleDetail(r) {
       ['Recurso', res.type ? res.type + ':' + (res.id || '*') : ''], ['Vigencia', (x.valid_from || '') + ' → ' + (x.valid_to || 'sin fin')],
       ['Versión', x.version], ['Creada por', (x.created_by || '') + (x.created_at ? ' · ' + when(x.created_at) : '')], ['Última modificación', when(x.updated_at)]]));
     box.append(node('h4', 'Definición'), node('pre', x.dsl_text || '(sin texto DSL)', 'out'));
-    if (can('rules_manage')) box.append(actions(btn('Copiar al editor', () => { $('rule-dsl').value = x.dsl_text || ''; $('rule-dsl').focus(); say('Definición copiada al editor. Al crearla se guarda como una regla nueva.', true); }, 'alt')));
+    if (can('rules_manage')) box.append(actions(btn('Usar como base de una regla nueva', () => { if (editing) stopEdit(); $('rule-dsl').value = x.dsl_text || ''; $('rule-dsl').focus(); say('Definición copiada al editor. Al crearla se guarda como una regla nueva.', true); }, 'alt')));
     const vt = node('table'); vt.innerHTML = '<thead><tr><th>Versión</th><th>Fecha</th><th>Autor</th><th>Motivo</th><th>Estado</th></tr></thead><tbody></tbody>';
     const vb = vt.querySelector('tbody');
     for (const it of v.versions || []) { const tr = vb.insertRow(); const st = (it.snapshot || {}).status; const k = RULE_STATUS[st];
@@ -348,10 +350,11 @@ const loaders = {
       return {cells: toggle => [r.rule_id || '', r.name || '', r.effect === 'permit' ? tag('Permite', 'ok') : r.effect === 'deny' ? tag('Deniega', 'bad') : r.effect || '',
         r.priority ?? '', st ? tag(st[0], st[1]) : r.status || '', actions(
           btn('Ver detalle', toggle, 'link'),
+          manage && (r.status === 'active' || r.status === 'disabled') && btn('Editar', () => startEdit(r), 'link'),
           manage && (r.status === 'active' || r.status === 'disabled') && btn(r.status === 'active' ? 'Desactivar' : 'Activar', () => run(async () => {
             await api('/admin/rules/' + encodeURIComponent(r.rule_id), 'PATCH', {status: r.status === 'active' ? 'disabled' : 'active', reason: r.status === 'active' ? 'desactivada desde la consola' : 'activada desde la consola'});
             say(r.status === 'active' ? 'Regla desactivada. Deja de aplicarse en la próxima decisión.' : 'Regla activada.', true); await loaders.reglas(); }), 'link'),
-          manage && danger('Eliminar', () => run(async () => { await api('/admin/rules/' + encodeURIComponent(r.rule_id), 'DELETE'); say('Regla eliminada. Su historial se conserva para la auditoría.', true); await loaders.reglas(); })))],
+          manage && danger('Eliminar', () => run(async () => { await api('/admin/rules/' + encodeURIComponent(r.rule_id), 'DELETE'); if (editing === r.rule_id) stopEdit(); say('Regla eliminada. Su historial se conserva para la auditoría.', true); await loaders.reglas(); })))],
         panel: ruleDetail(r)};
     }), 'No hay reglas.');
   },
@@ -475,14 +478,36 @@ $('idp-passwd').onclick = () => run(async () => {
   await api('/admin/idp/users/' + encodeURIComponent(val('idp-uid')), 'PATCH', {password: $('idp-pass').value});
   $('idp-pass').value = ''; say('Contraseña actualizada.', true);
 });
+// Edición: el mismo editor guarda sobre la regla elegida (PATCH, versión +1).
+let editing = null, editBackup = '';
+function startEdit(r) {
+  if (!editing) editBackup = $('rule-dsl').value;
+  editing = r.rule_id; $('rule-dsl').value = r.dsl_text || '';
+  $('rule-title').textContent = 'Editar regla ' + r.rule_id;
+  $('rule-editing').textContent = 'Al guardar se crea la versión ' + ((Number(r.version) || 1) + 1) + ' de esta regla. El permiso (' + (r.permission || '') + ') no se puede cambiar; para otro permiso, crea una regla nueva.';
+  $('rule-editing').hidden = false; $('rule-create').textContent = 'Guardar cambios'; $('rule-cancel').hidden = false;
+  $('rule-out').hidden = true; $('rule-form').scrollIntoView({behavior: 'smooth'}); $('rule-dsl').focus();
+}
+function stopEdit() {
+  editing = null; $('rule-dsl').value = editBackup;
+  $('rule-title').textContent = 'Nueva regla'; $('rule-editing').hidden = true;
+  $('rule-create').textContent = 'Crear regla'; $('rule-cancel').hidden = true;
+}
 async function rule(path, created) {
   const d = await api(path, 'POST', {dsl: $('rule-dsl').value});
   const out = $('rule-out'); out.textContent = JSON.stringify(d, null, 2); out.hidden = false;
   if (created) { say('Regla creada.', true); await loaders.reglas(); }
 }
+async function saveEdit() {
+  const id = editing;
+  const d = await api('/admin/rules/' + encodeURIComponent(id), 'PATCH', {dsl: $('rule-dsl').value, reason: 'editada desde la consola'});
+  const out = $('rule-out'); out.textContent = JSON.stringify(d, null, 2); out.hidden = false;
+  stopEdit(); const v = d.version ?? (d.rule || {}).version; say('Regla ' + id + ' actualizada' + (v ? ' (versión ' + v + ')' : '') + '.', true); await loaders.reglas();
+}
+$('rule-cancel').onclick = () => { stopEdit(); say(''); };
 $('rule-validate').onclick = () => run(() => rule('/admin/rules/validate'));
 $('rule-preview').onclick = () => run(() => rule('/admin/rules/preview'));
-$('rule-create').onclick = () => run(() => rule('/admin/rules', true));
+$('rule-create').onclick = () => run(() => editing ? saveEdit() : rule('/admin/rules', true));
 
 window.onhashchange = show; session(); loadMe().then(show);
 </script></body></html>
